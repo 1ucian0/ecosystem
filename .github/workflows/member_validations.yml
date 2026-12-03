@@ -39,18 +39,32 @@ jobs:
           version: "0.10.0"
       - name: Fetch member id
         id: get-id
+        # The member is the one whose TOML file the pull request touches. The
+        # branch name is not a reliable source: `cut -d- -f2` of `rasqberry-two`
+        # is `two`, which matches no file, and every step below then validates
+        # nothing at all while still reporting success.
         run: |
-          id=$(echo ${{ github.event.pull_request.head.ref }} | cut -d- -f2 )
-          echo "id=$id" >> $GITHUB_OUTPUT
+          ids=$(gh pr diff ${{ github.event.pull_request.number }} --name-only \
+                | sed -nE 's#^resources/members/.*_([^_/]+)\.toml$#\1#p' | sort -u)
+          count=$(printf '%s\n' "$ids" | grep -c . || true)
+          if [ "$count" -eq 1 ]; then
+            echo "id=$ids" >> $GITHUB_OUTPUT
+            echo "::notice::Validating member $ids"
+          else
+            echo "id=" >> $GITHUB_OUTPUT
+            echo "::notice::The pull request changes $count member files;" \
+              "there is no single member to validate, skipping the check ups."
+          fi
 
       - name: Initial validatation
+        if: steps.get-id.outputs.id != ''
         run: python manager.py ci validate_member ${{ steps.get-id.outputs.id }} -e "activity, oss, recommendation, legacy, best_practice"  # There is no license yet
 
       - name: Mark the URLs that do not resolve
-        if: github.event.pull_request.draft == false
+        if: github.event.pull_request.draft == false && steps.get-id.outputs.id != ''
         run: python manager.py members update_urls ${{ steps.get-id.outputs.id }}
       - name: Create sections
-        if: github.event.pull_request.draft == false
+        if: github.event.pull_request.draft == false && steps.get-id.outputs.id != ''
         run: python manager.py ci create_sections ${{ steps.get-id.outputs.id }}
 
       - name: Run taplo formater on TOML files
@@ -65,11 +79,13 @@ jobs:
             git commit -am "Update sections" --allow-empty
           fi
       - name: Fetch data
-        if: github.event.pull_request.draft == false
+        if: github.event.pull_request.draft == false && steps.get-id.outputs.id != ''
         run: python manager.py ci update_member_data ${{ steps.get-id.outputs.id }}
       - name: Data validatation
+        if: steps.get-id.outputs.id != ''
         run: python manager.py ci validate_member ${{ steps.get-id.outputs.id }} -e "recommendation, legacy, best_practice"
       - name: Update status
+        if: steps.get-id.outputs.id != ''
         run: python manager.py members update_status ${{ steps.get-id.outputs.id }} -e "alumni, qiskit-project"
       - name: Run taplo formater on TOML files
         run: taplo fmt resources/members/*.toml
