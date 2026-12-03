@@ -82,8 +82,18 @@ jobs:
             git commit -am "Update data" --allow-empty
           fi
       - name: Push sections
-        if: always()
+        # The GITHUB_TOKEN cannot write to a contributor's fork, so there is
+        # nothing to push back on a cross-repository PR. The nightly
+        # `Daily | Update member data` run fills the data in after the merge.
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
         run: |
-          git pull
+          git pull --rebase
           git push --verbose
+      - name: Report the skipped push
+        if: always() && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo "::notice::The branch lives in the fork" \
+            "${{ github.event.pull_request.head.repo.full_name }}," \
+            "which qiskit-bot cannot push to. Sections and member data were" \
+            "validated but not written back to the pull request."
 
