@@ -669,7 +669,8 @@ class CliMembers:  # pylint: disable=too-many-public-methods
     ):
         """
         Check if a project should be moved to (in order of precedence):
-          -  "Alumni": If the cure period of a check up has expired
+          -  "Alumni": If the cure period of a check up has expired. The project is reset
+             too, see `Member.move_to_alumni`
           - "Under revision": if there is a pending check up (cure period not expired)
           - "(Very) Early Project": if the project is young and has no pending check up
           - "Unmaintained": if the project declares no maintenance expectations (maturity in
@@ -716,7 +717,7 @@ class CliMembers:  # pylint: disable=too-many-public-methods
                 if check.cure_period_expired:
                     # deadline passed. An infinite cure period (a negative
                     # cure_period_in_days) never expires, so it never gets here
-                    project.status = "Alumni"
+                    project.move_to_alumni()
                     break
                 # still in cure period
                 project.status = "Under revision"
@@ -732,7 +733,11 @@ class CliMembers:  # pylint: disable=too-many-public-methods
                 elif project.early:
                     project.status = "Early Project"
 
-            self.dao.update(project.name_id, status=project.status)
+            if project.is_alumni:
+                # `move_to_alumni` changed more than the status
+                self.dao.update(project.name_id, member=project)
+            else:
+                self.dao.update(project.name_id, status=project.status)
 
     @staticmethod
     def filter_data(

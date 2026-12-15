@@ -530,6 +530,23 @@ class TestUpdateStatusCheckups(UpdateStatusTestCase):
         self.cli_members.update_status()
         self.assertEqual(self.cli_members.dao[member.name_id].status, "Alumni")
 
+    def test_moving_to_alumni_resets_the_project(self):
+        """The fetched sections are dropped in the member file, the check ups are not"""
+        member = self.add_member(months_old=30)
+        member.pypi = [PyPIData("mock-qiskit", version="1.0")]
+        member.checks = {
+            "001": [CheckData("001", since=date.today() - timedelta(days=1))]
+        }
+        self.cli_members.dao.write(member)
+        self.cli_members.update_status()
+
+        stored = DAO(self.path)[member.name_id]
+        self.assertEqual(stored.status, "Alumni")
+        self.assertEqual(stored.pypi, [])
+        self.assertIsNone(getattr(stored.github, "created_at", None))
+        self.assertEqual(stored.github.repo, "mock-qiskit")
+        self.assertEqual(set(stored.checks), {"001"})
+
     def test_under_revision_takes_precedence(self):
         """A pending check up is more important than the age of the repository"""
         member = self.add_member(months_old=2)
