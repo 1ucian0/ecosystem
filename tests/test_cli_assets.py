@@ -473,6 +473,20 @@ class TestCompileJson(UpdateStatusTestCase):
         """It is not announced anywhere else either, until it is three months old"""
         self.assertEqual([], self.compile_json(status="Very Early Project")["members"])
 
+    def test_a_hidden_project_is_not_exported(self):
+        """Until someone removes the reason by hand"""
+        self.assertEqual(
+            [], self.compile_json(hide_from_website_reason="Rebranding")["members"]
+        )
+
+    def test_the_hide_reason_survives_the_member_file(self):
+        """It is set by hand, so a rewrite of the file must not drop it"""
+        member = self.add_member(hide_from_website_reason="Rebranding")
+        self.assertEqual(
+            "Rebranding",
+            self.cli_members.dao.get_by_url(member.url).hide_from_website_reason,
+        )
+
     def test_the_classification_vocabulary_is_exported(self):
         """Under the names the consumer uses: categories are Types, labels Subjects"""
         labels = self.compile_json()["labels"]

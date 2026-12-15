@@ -873,6 +873,7 @@ class CliMembers:  # pylint: disable=too-many-public-methods
                 | {"ibm_maintained": bool(member.ibm_maintained)}
                 for member in self.dao.get_all()
                 if member.status not in ["Alumni", "Very Early Project"]
+                and not member.hide_from_website_reason
             ],
             "labels": CliMembers.load_classifications_toml(
                 Path(self.resources_dir, "classifications.toml"), labels_data_to_export

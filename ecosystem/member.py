@@ -76,6 +76,7 @@ class Member(  # pylint: disable=too-many-instance-attributes,too-many-public-me
         requirements: list[RequirementsData] | None = None,
         maturity: str | None = None,
         status: str | None = None,
+        hide_from_website_reason: str | None = None,
     ):
         self._filename = None
         self.name = name
@@ -123,6 +124,8 @@ class Member(  # pylint: disable=too-many-instance-attributes,too-many-public-me
         self.badge = badge
         self.maturity = maturity
         self.status = status
+        # set by hand: keeps the member out of `ecosystem.json` until it is removed
+        self.hide_from_website_reason = hide_from_website_reason
 
         self.__dict__.setdefault("created_at", parse_date("now"))
         self.__dict__.setdefault("updated_at", parse_date("now"))

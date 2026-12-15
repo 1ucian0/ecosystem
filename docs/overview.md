@@ -273,7 +273,9 @@ tox -e website
 The result lands in `website/`, and a GitHub action publishes it on every push to main.
 Besides the pages, the command generates:
 
-- `website/ecosystem.json`, the machine-readable dump of all the member data,
+- `website/ecosystem.json`, the machine-readable dump of all the member data, which the
+  [ecosystem website](https://www.ibm.com/quantum/ecosystem) reads. A member with a
+  `hide_from_website_reason` is left out of it until that field is removed,
 - `website/b/`, the [shields.io](https://shields.io) endpoints behind the [badges](badges.md),
 - `website/index.html`, an HTML file that redirects to the ecosystem page. This is needed because we
   used to host the ecosystem page on GitHub pages, so it overwrites the index that ProperDocs generates.
