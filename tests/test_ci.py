@@ -276,12 +276,13 @@ class TestUpdateMemberData(CliCITestCase):
         self.update(update_github=lambda self_: setattr(self_, "stars", 4242))
         self.assertIn("stars = 4242", self.stored_file(member))
 
-    def test_an_alumni_member_is_skipped(self):
-        """It is no longer a member, so nothing about it is refreshed"""
+    def test_an_alumni_member_is_still_fetched(self):
+        """Retiring a project is no reason to stop collecting data about it"""
         self.add_member(status="Alumni")
-        fetches, printed = self.update()
-        self.assertIn("member.is_alumni, so skip", printed)
-        fetches["update_github"].assert_not_called()
+        fetches, _ = self.update()
+        for section in self.FETCHES:
+            with self.subTest(section=section):
+                fetches[f"update_{section}"].assert_called_once_with()
 
     def test_a_fetch_that_raises_is_a_warning_on_the_member_file(self):
         """One member failing cannot stop the run: there are 160 more after it"""
