@@ -20,6 +20,7 @@ description = "MQT Quantum Auto Optimizer - A MQT Tool for Solving Optimization 
 total_dependent_repositories = 0
 total_dependent_packages = 0
 archived = true
+created_at = 2024-05-07
 last_commit = 2026-07-03
 last_activity = 2026-07-03
 
@@ -37,8 +38,13 @@ url = "https://pypi.org/project/mqt.qao/"
 development_status = "4 - Beta"
 status = "archived"
 maintainers = ["https://pypi.org/org/munich-quantum-toolkit/"]
-last_month_downloads = 270
-last_180_days_downloads = 584
+requires_qiskit = ">=1.0"
+compatible_with_qiskit_v1 = true
+compatible_with_qiskit_v2 = true
+highest_supported_qiskit_release_date = 2026-12-03
+highest_supported_qiskit_version = "2.6.3"
+last_month_downloads = 40
+last_180_days_downloads = 404
 
 [[pypi.requires]]
 specifier = ">=0"

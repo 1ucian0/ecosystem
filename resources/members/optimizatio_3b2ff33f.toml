@@ -23,8 +23,10 @@ description = "Quantum Optimization"
 total_dependent_repositories = 419
 total_dependent_packages = 44
 archived = true
-last_commit = 2026-07-12
-last_activity = 2026-07-16
+created_at = 2021-01-14
+last_commit = 2026-12-10
+last_activity = 2026-12-10
+topics = ["qiskit"]
 
 [badge]
 url = "https://qisk.it/e-3b2ff33f"
@@ -42,10 +44,10 @@ maintainers = ["https://pypi.org/org/qiskit/"]
 requires_qiskit = "<3,>=1.1"
 compatible_with_qiskit_v1 = true
 compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-04-24
-highest_supported_qiskit_version = "2.4.1"
-last_month_downloads = 40084
-last_180_days_downloads = 206491
+highest_supported_qiskit_release_date = 2026-12-03
+highest_supported_qiskit_version = "2.6.3"
+last_month_downloads = 94755
+last_180_days_downloads = 333861
 
 [[checks.G05]]
 since = 2026-07-14

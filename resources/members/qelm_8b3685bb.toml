@@ -19,6 +19,31 @@ status = "Alumni"
 url = "https://github.com/R-D-BioTech-Alaska/Qelm"
 owner = "R-D-BioTech-Alaska"
 repo = "Qelm"
+stars = 28
+homepage = "https://www.Qelm.org"
+license = "Other"
+description = "Qelm - Quantum Enhanced Language Model"
+total_dependent_repositories = 0
+total_dependent_packages = 0
+created_at = 2024-12-08
+last_commit = 2026-12-16
+last_activity = 2026-12-14
+topics = [
+  "ai",
+  "brisbane",
+  "ecosystem",
+  "ibm",
+  "large-language-model",
+  "llm",
+  "llm-training",
+  "llms",
+  "qiskit",
+  "quantum",
+  "quantum-computing",
+  "quantumai",
+  "quantumllm",
+  "qubits",
+]
 
 [badge]
 url = "https://qisk.it/e-8b3685bb"
@@ -36,10 +61,10 @@ maintainers = ["https://pypi.org/user/Inserian/"]
 requires_qiskit = ">=1.0"
 compatible_with_qiskit_v1 = true
 compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-10-16
-highest_supported_qiskit_version = "2.6.0"
-last_month_downloads = 5
-last_180_days_downloads = 261
+highest_supported_qiskit_release_date = 2026-12-03
+highest_supported_qiskit_version = "2.6.3"
+last_month_downloads = 242
+last_180_days_downloads = 407
 
 [[checks.G09]]
 since = 2026-09-24

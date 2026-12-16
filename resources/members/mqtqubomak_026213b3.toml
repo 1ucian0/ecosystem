@@ -20,8 +20,10 @@ description = "A framework for the automatic generation of QUBO formulations for
 total_dependent_repositories = 0
 total_dependent_packages = 0
 archived = true
+created_at = 2023-11-16
 last_commit = 2026-07-03
 last_activity = 2026-07-03
+topics = ["optimization", "quantum-computing", "qubo"]
 
 [badge]
 url = "https://qisk.it/e-026213b3"
@@ -37,8 +39,8 @@ url = "https://pypi.org/project/mqt.qubomaker/"
 development_status = "4 - Beta"
 status = "archived"
 maintainers = ["https://pypi.org/org/munich-quantum-toolkit/"]
-last_month_downloads = 228
-last_180_days_downloads = 674
+last_month_downloads = 231
+last_180_days_downloads = 3595
 
 [[pypi.requires]]
 specifier = ">=1.0.0"

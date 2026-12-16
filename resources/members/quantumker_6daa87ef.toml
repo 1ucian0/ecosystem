@@ -27,10 +27,25 @@ archived = true
 created_at = 2021-12-09
 last_commit = 2024-03-31
 last_activity = 2026-05-31
+topics = [
+  "kernel-methods",
+  "machine-learning",
+  "prototype",
+  "qiskit",
+  "quantum-computing",
+]
 
 [badge]
 url = "https://qisk.it/e-6daa87ef"
 style = "flat"
+
+[[requirements]]
+file = "requirements.txt"
+requires_qiskit = "<2,>=0.46.0"
+compatible_with_qiskit_v1 = true
+compatible_with_qiskit_v2 = false
+highest_supported_qiskit_release_date = 2026-06-12
+highest_supported_qiskit_version = "1.4.6"
 
 [[checks.G05]]
 since = 2026-07-23

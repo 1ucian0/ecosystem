@@ -26,6 +26,7 @@ archived = true
 created_at = 2019-02-27
 last_commit = 2024-06-15
 last_activity = 2026-04-04
+topics = ["game", "pong", "python", "quantum", "quantum-computing"]
 
 [badge]
 url = "https://qisk.it/e-56eb0ca6"

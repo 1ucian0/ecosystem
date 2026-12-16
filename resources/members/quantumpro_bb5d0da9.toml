@@ -15,7 +15,7 @@ status = "Alumni"
 url = "https://github.com/qiskit-community/quantum-prototype-template"
 owner = "qiskit-community"
 repo = "quantum-prototype-template"
-stars = 46
+stars = 47
 license = "Apache-2.0"
 description = "A template repository for generating new quantum prototypes based on Qiskit"
 estimated_contributors = 7
@@ -25,6 +25,7 @@ archived = true
 created_at = 2021-12-16
 last_commit = 2024-09-11
 last_activity = 2026-07-17
+topics = ["qiskit", "quantum-computing"]
 
 [badge]
 url = "https://qisk.it/e-bb5d0da9"

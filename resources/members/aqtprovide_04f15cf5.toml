@@ -19,15 +19,16 @@ status = "Alumni"
 url = "https://github.com/qiskit-community/qiskit-aqt-provider"
 owner = "qiskit-community"
 repo = "qiskit-aqt-provider"
-stars = 33
+stars = 36
 homepage = "https://qiskit-community.github.io/qiskit-aqt-provider/"
 license = "Apache-2.0"
 description = "Qiskit provider for AQT backends."
 estimated_contributors = 20
 total_dependent_repositories = 17
-total_dependent_packages = 5
-last_commit = 2026-07-29
-last_activity = 2026-07-29
+total_dependent_packages = 7
+created_at = 2019-09-25
+last_commit = 2026-12-16
+last_activity = 2026-12-15
 
 [badge]
 url = "https://qisk.it/e-04f15cf5"
@@ -35,8 +36,8 @@ style = "flat"
 
 [[pypi]]
 package_name = "qiskit-aqt-provider"
-version = "2.0.0"
-last_release_date = 2026-10-08
+version = "2.0.3"
+last_release_date = 2026-11-23
 license = "Apache-2.0"
 description = "Qiskit provider for AQT backends"
 url = "https://pypi.org/project/qiskit-aqt-provider/"
@@ -45,10 +46,10 @@ maintainers = [
   "https://pypi.org/user/aqt-admin/",
   "https://pypi.org/user/qiskit/",
 ]
-requires_qiskit = "<=2.4.1,>=2.3"
+requires_qiskit = "<3,>=2.3"
 compatible_with_qiskit_v1 = false
 compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-06-12
-highest_supported_qiskit_version = "1.4.6"
-last_month_downloads = 785
-last_180_days_downloads = 6687
+highest_supported_qiskit_release_date = 2026-12-03
+highest_supported_qiskit_version = "2.6.3"
+last_month_downloads = 1370
+last_180_days_downloads = 6657

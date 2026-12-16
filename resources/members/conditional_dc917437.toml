@@ -24,10 +24,26 @@ total_dependent_packages = 0
 created_at = 2025-10-02
 last_commit = 2025-11-13
 last_activity = 2025-12-01
+topics = [
+  "measurement-protocol",
+  "measurements",
+  "qiskit",
+  "quantum",
+  "quantum-circuit",
+  "quantum-measurements",
+]
 
 [badge]
 url = "https://qisk.it/e-dc917437"
 style = "flat"
+
+[[requirements]]
+file = "requirements.txt"
+requires_qiskit = ">=0"
+compatible_with_qiskit_v1 = true
+compatible_with_qiskit_v2 = true
+highest_supported_qiskit_release_date = 2026-12-03
+highest_supported_qiskit_version = "2.6.3"
 
 [[checks.G06]]
 since = 2026-07-14
