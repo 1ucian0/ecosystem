@@ -1,5 +1,4 @@
 name = "Quantum OpenQASM Assistant"
-url = "https://github.com/markusvankempen/quantum-openqasm-assistant"
 submission_number = 1193
 description = "VS Code + MCP: Qiskit Lab, AI transpilation, and OpenQASM 2.0 execution on IBM Quantum hardware from AI IDEs."
 contact_info = "markus.van.kempen@gmail.com"
@@ -16,39 +15,8 @@ maturity = "production-ready"
 status = "Alumni"
 
 [github]
-url = "https://github.com/markusvankempen/quantum-openqasm-assistant"
 owner = "markusvankempen"
 repo = "quantum-openqasm-assistant"
-stars = 0
-license = "Apache-2.0"
-description = "VS Code extension & MCP npm server for IBM Quantum OpenQASM 2.0 — Quantum Lab, Qiskit Developer Pack, job histograms. Cursor, VS Co..."
-total_dependent_repositories = 0
-total_dependent_packages = 0
-created_at = 2026-06-08
-last_commit = 2026-06-26
-last_activity = 2026-06-26
-topics = [
-  "ai-assistant",
-  "antigravity",
-  "claude-desktop",
-  "cursor",
-  "developer-pack",
-  "ibm-quantum",
-  "mcp",
-  "model-context-protocol",
-  "npm-package",
-  "openqasm",
-  "qasm",
-  "qiskit",
-  "qiskit-developer-pack",
-  "quantum-circuit",
-  "quantum-computing",
-  "quantum-hardware",
-  "quantum-lab",
-  "quantum-mcp",
-  "quantum-programming",
-  "vscode-extension",
-]
 
 [badge]
 url = "https://qisk.it/e-bd91d04b"

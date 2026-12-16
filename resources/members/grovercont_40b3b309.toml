@@ -1,5 +1,4 @@
 name = "Grover controlled-diffuser (CUs)"
-url = "https://github.com/albayaty/grover_controlled_diffuser"
 submission_number = 772
 description = "The CUs is a new quantum diffusion operator for Grover’s algorithm to search for all solutions for Boolean oracles."
 license = "Apache-2.0"
@@ -15,35 +14,12 @@ maturity = "as-is"
 status = "Alumni"
 
 [github]
-url = "https://github.com/albayaty/grover_controlled_diffuser"
 owner = "albayaty"
 repo = "grover_controlled_diffuser"
-stars = 0
-license = "Apache-2.0"
-description = "Grover controlled-diffuser (CUs) for Grover's algorithm"
-total_dependent_repositories = 0
-total_dependent_packages = 0
-created_at = 2024-08-10
-last_commit = 2024-10-20
 
 [badge]
 url = "https://qisk.it/e-40b3b309"
 style = "flat"
-
-[[python]]
-package_name = "grover-controlled-diffuser"
-version = "1.1"
-license = "Apache-2.0"
-description = "Grover controlled-diffuser (CUs)"
-requires_python = ">=3.9"
-requires_qiskit = ">=1.0"
-compatible_with_qiskit_v1 = true
-compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-11-05
-highest_supported_qiskit_version = "2.6.2"
-build_backend = "setuptools.build_meta"
-source = ["pyproject.toml", "setup.py", "requirements.txt"]
-deferred = ["dependencies"]
 
 [[checks.G08]]
 since = 2026-09-24

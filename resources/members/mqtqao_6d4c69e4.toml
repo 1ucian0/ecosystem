@@ -1,5 +1,4 @@
 name = "MQT QAO"
-url = "https://github.com/cda-tum/mqt-qao"
 submission_number = 827
 description = "Automatic Framework for Solving Optimization Problems with Quantum Computers"
 license = "MIT"
@@ -11,17 +10,8 @@ maturity = "experimental"
 status = "Alumni"
 
 [github]
-url = "https://github.com/cda-tum/mqt-qao"
 owner = "cda-tum"
 repo = "mqt-qao"
-stars = 29
-license = "MIT"
-description = "MQT Quantum Auto Optimizer - A MQT Tool for Solving Optimization Problems with Quantum Computers"
-total_dependent_repositories = 0
-total_dependent_packages = 0
-archived = true
-last_commit = 2026-07-03
-last_activity = 2026-07-03
 
 [badge]
 url = "https://qisk.it/e-6d4c69e4"
@@ -29,24 +19,6 @@ style = "flat"
 
 [[pypi]]
 package_name = "mqt-qao"
-version = "0.3.1"
-last_release_date = 2026-07-03
-license = "MIT"
-description = "MQT Quantum Auto Optimizer: Automatic Framework for Solving Optimization Problems with Quantum Computers"
-url = "https://pypi.org/project/mqt.qao/"
-development_status = "4 - Beta"
-status = "archived"
-maintainers = ["https://pypi.org/org/munich-quantum-toolkit/"]
-last_month_downloads = 270
-last_180_days_downloads = 584
-
-[[pypi.requires]]
-specifier = ">=0"
-extra = "docs"
-compatible_with_qiskit_v1 = true
-compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-12-03
-highest_supported_qiskit_version = "2.6.3"
 
 [[checks.007]]
 since = 2026-09-24

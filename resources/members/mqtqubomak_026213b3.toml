@@ -1,5 +1,4 @@
 name = "MQT QUBOMaker"
-url = "https://github.com/cda-tum/mqt-qubomaker"
 submission_number = 831
 license = "MIT"
 labels = ["optimization"]
@@ -10,18 +9,8 @@ maturity = "deprecated"
 status = "Alumni"
 
 [github]
-url = "https://github.com/cda-tum/mqt-qubomaker"
 owner = "cda-tum"
 repo = "mqt-qubomaker"
-stars = 29
-homepage = "https://cda-tum.github.io/mqt-qubomaker/"
-license = "MIT"
-description = "A framework for the automatic generation of QUBO formulations for optimization problems."
-total_dependent_repositories = 0
-total_dependent_packages = 0
-archived = true
-last_commit = 2026-07-03
-last_activity = 2026-07-03
 
 [badge]
 url = "https://qisk.it/e-026213b3"
@@ -29,40 +18,6 @@ style = "flat"
 
 [[pypi]]
 package_name = "mqt-qubomaker"
-version = "1.0.2"
-last_release_date = 2026-07-03
-license = "MIT"
-description = "A tool for the automatic generation and combination of QUBO formulations for specific problem classes."
-url = "https://pypi.org/project/mqt.qubomaker/"
-development_status = "4 - Beta"
-status = "archived"
-maintainers = ["https://pypi.org/org/munich-quantum-toolkit/"]
-last_month_downloads = 228
-last_180_days_downloads = 674
-
-[[pypi.requires]]
-specifier = ">=1.0.0"
-environment = "python_version < \"3.13\""
-compatible_with_qiskit_v1 = true
-compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-12-03
-highest_supported_qiskit_version = "2.6.3"
-
-[[pypi.requires]]
-specifier = ">=2.0.0"
-environment = "python_version >= \"3.13\""
-compatible_with_qiskit_v1 = false
-compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-12-03
-highest_supported_qiskit_version = "2.6.3"
-
-[[pypi.requires]]
-specifier = ">=1.2.4"
-extra = "check"
-compatible_with_qiskit_v1 = true
-compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-12-03
-highest_supported_qiskit_version = "2.6.3"
 
 [[checks.007]]
 since = 2026-09-24

@@ -1,5 +1,4 @@
 name = "QELM"
-url = "https://github.com/R-D-BioTech-Alaska/Qelm"
 submission_number = 849
 description = "A quantum-powered NLP project. Creates ultra-compact, efficient LLMs that run instantly on small devices without data centers."
 license = "PolyForm-Strict-1.0.0"
@@ -16,7 +15,6 @@ maturity = "production-ready"
 status = "Alumni"
 
 [github]
-url = "https://github.com/R-D-BioTech-Alaska/Qelm"
 owner = "R-D-BioTech-Alaska"
 repo = "Qelm"
 
@@ -26,20 +24,6 @@ style = "flat"
 
 [[pypi]]
 package_name = "qelm"
-version = "0.1.4"
-last_release_date = 2025-07-28
-license = "MIT"
-description = "Quantum-Enhanced Language Model"
-url = "https://pypi.org/project/qelm/"
-status = "active"
-maintainers = ["https://pypi.org/user/Inserian/"]
-requires_qiskit = ">=1.0"
-compatible_with_qiskit_v1 = true
-compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-10-16
-highest_supported_qiskit_version = "2.6.0"
-last_month_downloads = 5
-last_180_days_downloads = 261
 
 [[checks.G09]]
 since = 2026-09-24

@@ -1,5 +1,4 @@
 name = "Qubit"
-url = "https://github.com/R-D-BioTech-Alaska/Qubit"
 submission_number = 912
 description = "Implements real-world n-level Cubit (physics) and Qubit (Qiskit) abstractions with subspace, noise, and device realism."
 license = "PolyForm-Strict-1.0.0"
@@ -14,7 +13,6 @@ maturity = "production-ready"
 status = "Alumni"
 
 [github]
-url = "https://github.com/R-D-BioTech-Alaska/Qubit"
 owner = "R-D-BioTech-Alaska"
 repo = "Qubit"
 

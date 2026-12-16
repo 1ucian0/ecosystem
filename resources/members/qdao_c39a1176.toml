@@ -1,5 +1,4 @@
 name = "qdao"
-url = "https://github.com/Zhaoyilunnn/qdao"
 submission_number = 532
 description = "A lightweight framework to enable configurable memory consumption when simulating large quantum circuits."
 license = "Apache-2.0"
@@ -14,33 +13,12 @@ maturity = "production-ready"
 status = "Alumni"
 
 [github]
-url = "https://github.com/Zhaoyilunnn/qdao"
 owner = "Zhaoyilunnn"
 repo = "qdao"
-stars = 15
-license = "Apache-2.0"
-description = "Full State Quantum Circuit Simulation Beyond Memory Limit"
-estimated_contributors = 6
-total_dependent_repositories = 0
-total_dependent_packages = 0
-created_at = 2023-05-19
-last_commit = 2024-08-05
-last_activity = 2026-08-08
 
 [badge]
 url = "https://qisk.it/e-c39a1176"
 style = "flat"
-
-[[python]]
-package_name = "qdao"
-version = "0.1.2"
-requires_qiskit = ">=1.0.0"
-compatible_with_qiskit_v1 = true
-compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-08-13
-highest_supported_qiskit_version = "2.5.2"
-source = ["pyproject.toml"]
-deferred = []
 
 [[checks.G07]]
 since = 2026-05-14

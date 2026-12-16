@@ -1,5 +1,4 @@
 name = "CALA-n Quantum Library"
-url = "https://github.com/albayaty/cala_quantum_library"
 submission_number = 780
 description = "A set of cost-effective n-bit gates based on Clifford+T gates, quantum layouts, and n neighboring physical qubits (2 <= n <= 5)."
 license = "Apache-2.0"
@@ -15,36 +14,12 @@ maturity = "as-is"
 status = "Alumni"
 
 [github]
-url = "https://github.com/albayaty/cala_quantum_library"
 owner = "albayaty"
 repo = "cala_quantum_library"
-stars = 1
-license = "Apache-2.0"
-description = "CALA-n Quantum Library"
-total_dependent_repositories = 0
-total_dependent_packages = 0
-created_at = 2024-08-12
-last_commit = 2024-10-20
-last_activity = 2026-01-20
 
 [badge]
 url = "https://qisk.it/e-8868c7af"
 style = "flat"
-
-[[python]]
-package_name = "cala-quantum-library"
-version = "1.1"
-license = "Apache-2.0"
-description = "CALA-n Quantum Library"
-requires_python = ">=3.9"
-requires_qiskit = ">=1.0"
-compatible_with_qiskit_v1 = true
-compatible_with_qiskit_v2 = true
-highest_supported_qiskit_release_date = 2026-11-05
-highest_supported_qiskit_version = "2.6.2"
-build_backend = "setuptools.build_meta"
-source = ["pyproject.toml", "setup.py", "requirements.txt"]
-deferred = ["dependencies"]
 
 [[checks.G08]]
 since = 2026-09-24

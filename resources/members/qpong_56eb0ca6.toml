@@ -1,5 +1,4 @@
 name = "QPong"
-url = "https://github.com/QPong/QPong"
 description = "A quantum version of the classic game Pong built with Qiskit and PyGame."
 license = "Apache-2.0"
 contact_info = "ukskosana@gmail.com"
@@ -13,35 +12,12 @@ maturity = "production-ready"
 status = "Alumni"
 
 [github]
-url = "https://github.com/QPong/QPong"
 owner = "QPong"
 repo = "QPong"
-stars = 123
-license = "Apache-2.0"
-description = "A quantum version of the classic Pong"
-estimated_contributors = 9
-total_dependent_repositories = 0
-total_dependent_packages = 0
-archived = true
-created_at = 2019-02-27
-last_commit = 2024-06-15
-last_activity = 2026-04-04
 
 [badge]
 url = "https://qisk.it/e-56eb0ca6"
 style = "flat"
-
-[[python]]
-package_name = "qpong"
-description = "Qpong"
-requires_python = ">=3.6"
-requires_qiskit = "~=1.0"
-compatible_with_qiskit_v1 = true
-compatible_with_qiskit_v2 = false
-highest_supported_qiskit_release_date = 2026-06-12
-highest_supported_qiskit_version = "1.4.6"
-source = ["setup.cfg", "setup.py", "requirements.txt"]
-deferred = ["install_requires", "long_description", "packages"]
 
 [[checks.G05]]
 since = 2026-09-24

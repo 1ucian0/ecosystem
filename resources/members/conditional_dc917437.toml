@@ -1,5 +1,4 @@
 name = "Conditional Measurement Toolbox"
-url = "https://github.com/alexg-jpg/conditional-measurements"
 submission_number = 959
 description = "A software library (in progress) for implementing conditional projective measurement operations in Qiskit."
 contact_info = "alexander.greenwood@mail.utoronto.ca"
@@ -13,17 +12,8 @@ maturity = "production-ready"
 status = "Alumni"
 
 [github]
-url = "https://github.com/alexg-jpg/conditional-measurements"
 owner = "alexg-jpg"
 repo = "conditional-measurements"
-stars = 4
-license = "MIT"
-description = "A software library for implementing conditional projective measurement operations in Qiskit."
-total_dependent_repositories = 0
-total_dependent_packages = 0
-created_at = 2025-10-02
-last_commit = 2025-11-13
-last_activity = 2025-12-01
 
 [badge]
 url = "https://qisk.it/e-dc917437"
