@@ -926,26 +926,22 @@ class Member(  # pylint: disable=too-many-instance-attributes,too-many-public-me
         return self.status == "Alumni"
 
     def move_to_alumni(self):
-        """Retires the project, resetting it closer to what was submitted.
+        """Retires the project, resetting it to what `ci create_sections` leaves.
 
-        The fetched sections go: nothing refreshes an alumnus (`update_member_data` skips
-        it), so they would only drift from the truth. `[github]` is reduced to what
-        `upsert_sections` builds from the URL. The check ups stay, as the reason it was
+        The fetched data goes: nothing refreshes an alumnus (`update_member_data` skips it),
+        so it would only drift from the truth. The check ups stay, as the reason it was
         retired, and so does the badge, whose endpoint is still generated for alumni.
         """
-        # pinned first: without `_url`, the URL is derived from the `[github]` being reset
-        self._url = self.url
-        self.github = (
-            GitHubData.from_url(self._url)
-            if self._url is not None and not self._url.is_broken
-            else None
-        )
+        # read before `[github]` goes, since the URL can be derived from it
+        url = self.url
+        self.github = None
         self.pypi = []
         self.crates = []
         self.cargo = []
         self.julia = []
         self.python = []
         self.requirements = None
+        self.upsert_sections(github_url=url)
         self.status = "Alumni"
 
     @property

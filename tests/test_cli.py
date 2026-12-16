@@ -531,9 +531,11 @@ class TestUpdateStatusCheckups(UpdateStatusTestCase):
         self.assertEqual(self.cli_members.dao[member.name_id].status, "Alumni")
 
     def test_moving_to_alumni_resets_the_project(self):
-        """The fetched sections are dropped in the member file, the check ups are not"""
+        """The member file is left as `create_sections` would, plus the check ups"""
         member = self.add_member(months_old=30)
+        member.packages = ["https://pypi.org/project/mock-qiskit/"]
         member.pypi = [PyPIData("mock-qiskit", version="1.0")]
+        member.julia = [JuliaData("Stale")]
         member.checks = {
             "001": [CheckData("001", since=date.today() - timedelta(days=1))]
         }
@@ -542,9 +544,11 @@ class TestUpdateStatusCheckups(UpdateStatusTestCase):
 
         stored = DAO(self.path)[member.name_id]
         self.assertEqual(stored.status, "Alumni")
-        self.assertEqual(stored.pypi, [])
+        self.assertEqual([p.package_name for p in stored.pypi], ["mock-qiskit"])
+        self.assertIsNone(getattr(stored.pypi[0], "version", None))
         self.assertIsNone(getattr(stored.github, "created_at", None))
         self.assertEqual(stored.github.repo, "mock-qiskit")
+        self.assertEqual(stored.julia, [])
         self.assertEqual(set(stored.checks), {"001"})
 
     def test_under_revision_takes_precedence(self):
