@@ -13,7 +13,7 @@
 """Julia section."""
 
 from functools import reduce
-from urllib.parse import ParseResult
+from urllib.parse import ParseResult, urlparse
 from datetime import datetime
 from io import BytesIO
 
@@ -25,7 +25,31 @@ from jsonpath import findall
 from .license import License
 from .serializable import JsonSerializable
 from .error_handling import EcosystemError
-from .request import request_json, URL, parse_juliapackages, find_first_in_csv_gz
+from .request import request_json, URL, find_first_in_csv_gz
+
+GENERAL_REGISTRY = (
+    "https://raw.githubusercontent.com/JuliaRegistries/"
+    "General/refs/heads/master/Registry.toml"
+)
+
+
+def general_registry_packages():
+    """`[packages]` of General's Registry.toml: uuid -> name and path"""
+    return request_json(GENERAL_REGISTRY, parser=tomllib.loads)["packages"]
+
+
+def juliahub_url(slug):
+    """The JuliaHub page of the General package a juliapackages.com slug names.
+
+    juliapackages.com lowercases names in its links (`/p/climaatmos` for `ClimaAtmos`) and
+    Julia names are case-sensitive, so the exact name comes from the registry. No two names
+    in General differ only in case, so the match is exact.
+    """
+    wanted = slug.lower().removesuffix(".jl")
+    for package in general_registry_packages().values():
+        if package["name"].lower() == wanted:
+            return URL(f"https://juliahub.com/ui/Packages/General/{package['name']}")
+    raise EcosystemError(f"no package {slug} in the General registry")
 
 
 class JuliaData(JsonSerializable):
@@ -63,7 +87,6 @@ class JuliaData(JsonSerializable):
         self,
         package_name: str = None,
         registry: str = "General",
-        juliapackages_url: str = None,
         **kwargs,
     ):
         self.package_name = package_name
@@ -71,11 +94,9 @@ class JuliaData(JsonSerializable):
         self._kwargs = kwargs or {}
         self._juliahub_url = None
 
-        self.juliapackages_url = juliapackages_url
         self.general_registry_url = None
 
         self._juliahub_json = None
-        self._juliapackages_json = None
         self._package_requests_json = None
         self._juliapkgstats_json = None
 
@@ -101,6 +122,7 @@ class JuliaData(JsonSerializable):
         """
         Builds a JuliaSection from an URL (ParseResult) that looks like:
         - https://juliahub.com/ui/Packages/<registry>/<package_name>
+        - https://juliapackages.com/p/<package_name>, see `juliahub_url`
         Return None if none of these are passed
         """
         url_path_parts = [
@@ -120,7 +142,7 @@ class JuliaData(JsonSerializable):
                 )
         elif "juliapackages.com" in julia_project_url.hostname:
             if len(url_path_parts) == 2 and url_path_parts[0] == "p":
-                return JuliaData(juliapackages_url=julia_project_url.geturl())
+                return cls.from_url(urlparse(str(juliahub_url(url_path_parts[1]))))
             raise EcosystemError(
                 f"invalid juliapackages.com url: {julia_project_url.geturl()}"
             )
@@ -132,16 +154,9 @@ class JuliaData(JsonSerializable):
         """
         Fetches remote json data from:
          - juliahub.com/docs/<registry>/<package_name>/stable/pkg.json
-         - juliapackages.com/p/<package_name> (_juliapackages_json)
          - juliapkgstats.com/api/v2/monthly_downloads/<package_name> (_juliapkgstats_json)
          - juliapkgstats.com/api/v2/total_downloads/<package_name> (_juliapkgstats_json)
         """
-        if self.package_name is None and self.juliapackages_url is not None:
-            self._juliapackages_json = request_json(
-                self.juliapackages_url, parser=parse_juliapackages
-            )
-            self.package_name = self._juliapackages_json["package_name"]
-            self.registry = "General"
         try:
             self._juliahub_json = request_json(
                 f"juliahub.com/docs/{self.registry}/{self.package_name}/stable/pkg.json"
@@ -228,15 +243,9 @@ class JuliaData(JsonSerializable):
 
     def get_general_registry_url(self):
         """updates general_registry_url if exists and returns 2xx. Otherwise, nothing"""
-        if self.registry == "General":
-            registry = request_json(
-                "https://raw.githubusercontent.com/JuliaRegistries/"
-                "General/refs/heads/master/Registry.toml",
-                parser=tomllib.loads,
-            )
-        else:
+        if self.registry != "General":
             return None
-        for pkg in registry["packages"].values():
+        for pkg in general_registry_packages().values():
             if pkg["name"] == self.package_name:
                 dirname = pkg["path"]
                 break

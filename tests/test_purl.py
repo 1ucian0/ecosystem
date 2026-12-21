@@ -46,10 +46,8 @@ class TestPurl(TestCase):
         self.assertNotIn("purl", data.to_dict())
 
     def test_julia_without_a_name_has_no_purl(self):
-        """a juliapackages.com URL names no package until it is resolved"""
-        data = JuliaData(
-            juliapackages_url="https://juliapackages.com/p/banana", uuid=UUID
-        )
+        """nothing to name"""
+        data = JuliaData(uuid=UUID)
         self.assertIsNone(data.purl)
 
     def test_julia_outside_general_has_no_purl(self):

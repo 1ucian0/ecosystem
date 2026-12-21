@@ -18,11 +18,12 @@ from unittest.mock import patch
 from urllib.parse import urlparse
 
 from ecosystem.error_handling import EcosystemError
-from ecosystem.julia import JuliaData
+from ecosystem.julia import JuliaData, juliahub_url
+from ecosystem.member import Member
 from ecosystem.request import URL
 
 PACKAGE_NAME = "BananaCompiler"
-PACKAGE_SLUG = "banana-compiler"
+PACKAGE_SLUG = "bananacompiler"
 PACKAGE_UUID = "banana-compiler-uuid"
 PACKAGE_PATH = "B/BananaCompiler"
 JULIAPACKAGES_URL = f"https://juliapackages.com/p/{PACKAGE_SLUG}"
@@ -77,12 +78,35 @@ class TestJuliaData(TestCase):
         self.assertEqual(data.package_name, PACKAGE_NAME)
         self.assertEqual(data.registry, "General")
 
-    def test_from_url_accepts_juliapackages_url(self):
-        """JuliaPackages URLs defer package-name parsing until update_json."""
-        data = JuliaData.from_url(urlparse(JULIAPACKAGES_URL))
+    def test_from_url_reads_a_juliapackages_url_as_its_juliahub_page(self):
+        """the site lowercases the name; General has the exact one"""
+        with patch(
+            "ecosystem.julia.request_json",
+            side_effect=self._mock_request_json(DEFAULT_JSONS),
+        ):
+            data = JuliaData.from_url(urlparse(JULIAPACKAGES_URL))
 
-        self.assertEqual(data.juliapackages_url, JULIAPACKAGES_URL)
-        self.assertIsNone(data.package_name)
+        self.assertEqual(data.package_name, PACKAGE_NAME)
+        self.assertEqual(data.registry, "General")
+
+    def test_juliahub_url_of_a_juliapackages_slug(self):
+        """case and a `.jl` suffix do not matter"""
+        with patch(
+            "ecosystem.julia.request_json",
+            side_effect=self._mock_request_json(DEFAULT_JSONS),
+        ):
+            for slug in (PACKAGE_SLUG, PACKAGE_NAME, f"{PACKAGE_NAME}.jl"):
+                with self.subTest(slug):
+                    self.assertEqual(URL(JULIAHUB_URL), juliahub_url(slug))
+
+    def test_a_juliapackages_slug_not_in_general_is_an_error(self):
+        """what the submitter is told"""
+        with patch(
+            "ecosystem.julia.request_json",
+            side_effect=self._mock_request_json(DEFAULT_JSONS),
+        ):
+            with self.assertRaises(EcosystemError):
+                juliahub_url("apple")
 
     def test_from_url_returns_none_for_unrelated_host(self):
         """Unrecognized hosts are ignored by JuliaData."""
@@ -213,15 +237,14 @@ class TestJuliaData(TestCase):
         self.assertEqual(data.estimated_unique_users, 42)
 
     def test_update_json_populates_related_julia_metadata(self):
-        """update_json combines JuliaPackages, JuliaHub, downloads, and registry data."""
-        data = JuliaData(juliapackages_url=JULIAPACKAGES_URL)
+        """update_json combines JuliaHub, downloads, and registry data."""
+        data = JuliaData(package_name=PACKAGE_NAME)
 
         with patch(
             "ecosystem.julia.request_json",
             side_effect=self._mock_request_json(
                 DEFAULT_JSONS
                 | {
-                    JULIAPACKAGES_URL: {"package_name": PACKAGE_NAME},
                     PACKAGE_JSON_URL: {"uuid": PACKAGE_UUID, "version": "1.2.3"},
                     JULIAHUB_URL: {},
                 }
@@ -234,3 +257,18 @@ class TestJuliaData(TestCase):
         self.assertEqual(data.estimated_unique_users, 42)
         self.assertEqual(data.juliahub_url, URL(JULIAHUB_URL))
         self.assertEqual(data.general_registry_url, URL(TREE_URL))
+
+
+class TestJuliapackagesUrlInPackages(TestCase):
+    """`upsert_sections` stores a juliapackages.com URL as the JuliaHub page"""
+
+    def test_the_declared_url_is_rewritten(self):
+        """so reading the member back needs no lookup"""
+        member = Member("Banana", url=JULIAHUB_URL, packages=[JULIAPACKAGES_URL])
+        with patch(
+            "ecosystem.julia.request_json",
+            side_effect=lambda url, **_: DEFAULT_JSONS[url],
+        ):
+            member.upsert_sections()
+        self.assertEqual([URL(JULIAHUB_URL)], member.packages)
+        self.assertEqual([PACKAGE_NAME], [j.package_name for j in member.julia])

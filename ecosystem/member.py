@@ -634,9 +634,15 @@ class Member(  # pylint: disable=too-many-instance-attributes,too-many-public-me
                 self._url = None
 
         # package sections
-        for package in self.packages:
+        for index, package in enumerate(self.packages):
             if package.is_broken:
                 continue
+            if package.hostname and package.hostname.endswith("juliapackages.com"):
+                # stored as the JuliaHub page, so reading the member needs no lookup
+                julia = JuliaData.from_url(package)
+                package = self.packages[index] = URL(
+                    f"https://juliahub.com/ui/Packages/{julia.registry}/{julia.package_name}"
+                )
             self.upsert_section_for(package)
 
         # badge section. Only the style, so it can be reviewed (and changed) in the submission

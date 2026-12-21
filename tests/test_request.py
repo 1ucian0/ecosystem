@@ -31,7 +31,6 @@ from ecosystem.request import (
     parse_github_contributors_sidebar,
     parse_github_dependants,
     parse_github_package_ids,
-    parse_juliapackages,
     request_json,
 )
 
@@ -548,57 +547,6 @@ class TestParseGithubDependants(TestCase):
         html = self.counters(["1 Repository", "2 Repositories"], ["56 Packages"])
         with self.assertRaises(EcosystemError):
             parse_github_dependants(html)
-
-
-class TestParseJuliapackages(TestCase):
-    """Test class for ecosystem.request.parse_juliapackages."""
-
-    REPO_URL = "https://github.com/banana/Split.jl"
-
-    @classmethod
-    def page(cls, title="<h2>Split.jl</h2>", anchors=None):
-        """The juliapackages front page of a package"""
-        if anchors is None:
-            anchors = [f'<a href="{cls.REPO_URL}">GitHub</a>']
-        badge = f'<span class="shadow-sm rounded-md">{"".join(anchors)}</span>'
-        return title + badge
-
-    def test_package(self):
-        """Tests reading the package name and the repository url"""
-        self.assertEqual(
-            parse_juliapackages(self.page()),
-            {"package_name": "Split", "repo_url": self.REPO_URL},
-        )
-
-    def test_name_without_the_jl_suffix(self):
-        """Tests that a name not ending in .jl is kept as it is"""
-        self.assertEqual(
-            parse_juliapackages(self.page(title="<h2>  Split  </h2>"))["package_name"],
-            "Split",
-        )
-
-    def test_no_name(self):
-        """Tests a page without the package name"""
-        self.assertEqual(
-            parse_juliapackages(self.page(title="")), {"repo_url": self.REPO_URL}
-        )
-
-    def test_no_github_link(self):
-        """Tests a page whose repository badge does not link to github"""
-        anchors = ['<a href="https://gitlab.com/banana/Split.jl">GitLab</a>']
-        self.assertEqual(
-            parse_juliapackages(self.page(anchors=anchors)), {"package_name": "Split"}
-        )
-
-    def test_github_link_among_others(self):
-        """Tests that the github link is picked among other links"""
-        anchors = [
-            '<a href="https://juliahub.com/ui/Packages/General/Split">docs</a>',
-            f'<a href="{self.REPO_URL}">GitHub</a>',
-        ]
-        self.assertEqual(
-            parse_juliapackages(self.page(anchors=anchors))["repo_url"], self.REPO_URL
-        )
 
 
 class TestFindFirstInCsvGz(TestCase):
