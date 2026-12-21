@@ -46,6 +46,14 @@
       "type": "array",
       "items": {}
     },
+    "ignored_packages": {
+      "$comment": "purls `discover_packages` found and a reviewer turned down, so they are not proposed again",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^pkg:[a-z]+/"
+      }
+    },
     "uuid": {
       "type": "string"
     },

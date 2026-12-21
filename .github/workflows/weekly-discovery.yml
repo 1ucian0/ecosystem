@@ -1,0 +1,58 @@
+name: Weekly | Discover member packages
+
+on:
+  workflow_dispatch:
+  schedule:
+  - cron:  '0 9 * * 1'
+
+jobs:
+  discover_packages:
+    name: "Discover member packages"
+    if: github.repository_owner == 'Qiskit'
+    runs-on: ubuntu-latest
+    steps:
+    - name: Setup variables
+      id: vars
+      run: |
+        echo "dateIseconds=$(date -Iseconds)" >> "$GITHUB_ENV"
+        echo "date_bdY=$(date +'%b %d, %Y')" >> "$GITHUB_ENV"
+        echo "pr_branch_name=package_discovery_$(date +'%Y_%m_%d_%H_%M')" >> "$GITHUB_ENV"
+    - uses: actions/checkout@v6
+    - uses: actions/setup-python@v6
+      with:
+          python-version: '3.13'
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    - name: Install taplo
+      uses: uncenter/setup-taplo@v2
+      with:
+        version: "0.10.0"
+
+    - name: Discover packages
+      run: python manager.py members discover_packages -e alumni
+
+    - name: Run taplo formatter on TOML files
+      run: taplo fmt resources/*.toml resources/members/*.toml
+
+    - name: Create PR for discovered packages
+      id: cpr
+      uses: peter-evans/create-pull-request@v7
+      with:
+        author: qiskit-bot <qiskit-bot@users.noreply.github.com>
+        token: ${{ secrets.REPO_SCOPED_TOKEN }}
+        commit-message: Packages discovered on ${{ env.dateIseconds }}
+        title: Packages discovered on ${{ env.date_bdY }}
+        body: |
+          Packages that packages.ecosyste.ms attributes to a member's repository and that
+          the member does not declare yet.
+
+          To turn one down for good, drop it from `packages` and its section, and add its
+          purl to the member's `ignored_packages`, like
+          `ignored_packages = ["pkg:pypi/banana-docs"]`.
+
+          when: ${{ env.dateIseconds }}
+          ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        branch: ${{ env.pr_branch_name }}
+        labels: member update

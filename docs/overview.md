@@ -87,7 +87,10 @@ All the automation run by [GitHub Actions](https://github.com/Qiskit/ecosystem/t
   This is why a fix in a project can take a day to be visible, and a release can take a day to be noticed.
 - **Weekly** (Thursdays), `Weekly | Update member status` runs `python manager.py members update_checkups` on every non-alumni member, and then recomputes the [membership status](classifications.md#status) with `python manager.py members update_status`.
   The result is not pushed directly: it opens a pull request labeled `member update`, so a human reviews any status change before it reaches the website.
-- Both commands take `-e`, a list of things to leave out of the run. A value is a check up
+- **Weekly** (Mondays), `Weekly | Discover member packages` runs `python manager.py members discover_packages -e alumni`.
+  It asks [packages.ecosyste.ms](https://packages.ecosyste.ms) which PyPI, crates.io and Julia packages declare a member's repository, and adds the ones the member does not declare yet to its `packages`, each with its section.
+  A package another member already publishes is never proposed. The result is a pull request labeled `member update`; to turn a package down for good, add its purl to the member's `ignored_packages`, like `ignored_packages = ["pkg:pypi/banana-docs"]`.
+- The status commands take `-e`, a list of things to leave out of the run. A value is a check up
   [importance](#importance-and-cure-period) or [category](#categories) ("a check up of this kind
   does not change the status"), or a [membership status](classifications.md#status) ("projects already in this
   status are left alone"). So the weekly run is `update_checkups -e alumni` followed by

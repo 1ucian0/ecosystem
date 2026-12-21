@@ -33,6 +33,7 @@ from .cargo import CargoData
 from .crates import CratesData
 from .badge import BadgeData
 from .request import URL
+from . import discovery
 from .validation import validate_member
 
 
@@ -64,6 +65,7 @@ class Member(  # pylint: disable=too-many-instance-attributes,too-many-public-me
         reference_paper: URL | None = None,
         documentation: URL | None = None,
         packages: list[URL] | None = None,
+        ignored_packages: list[str] | None = None,
         uuid: str | None = None,
         badge: str | BadgeData = None,
         checks: dict[str, CheckData] | None = None,
@@ -109,6 +111,9 @@ class Member(  # pylint: disable=too-many-instance-attributes,too-many-public-me
             package if isinstance(package, URL) else URL(package)
             for package in packages or []
         ]
+        # purls `discover_packages` found and a reviewer turned down, so they are not
+        # proposed again. None, not [], so a member without any writes no line for it
+        self.ignored_packages = ignored_packages
         self.uuid = uuid
         self.github = github
         self.checks = checks or {}
@@ -610,6 +615,42 @@ class Member(  # pylint: disable=too-many-instance-attributes,too-many-public-me
         released.
         """
         return {canonicalize_name(package.package_name) for package in self.pypi}
+
+    @property
+    def published_purls(self):
+        """purls of the packages this member publishes, as `discovery.purl_key` compares them"""
+        return (
+            {f"pkg:pypi/{name}" for name in self.published_distributions}
+            | {f"pkg:cargo/{name}" for name in self.published_crates}
+            | {f"pkg:julia/{julia.package_name}" for julia in self.julia}
+        )
+
+    def discover_packages(self, claimed=()):
+        """URLs of packages the registries attribute to this repository that `packages` lacks.
+
+        See `discovery.new_packages`. `claimed` are the purls other members publish, which
+        are never proposed: registry metadata can name the wrong repository, as
+        `quantuminspire` names the one of `qiskit-quantuminspire`.
+
+        A member that is one directory of a repository is skipped: what the repository
+        publishes cannot be told apart between the members that share it.
+        """
+        if not self.github or not self.github.owner or not self.github.repo:
+            return []
+        if self.github.subdirectory:
+            return []
+        unpublished = {f"pkg:cargo/{crate.package_name}" for crate in self.cargo} | {
+            f"pkg:pypi/{python.package_name}" for python in self.python
+        }
+        return [
+            URL(url)
+            for url in discovery.new_packages(
+                f"https://github.com/{self.github.owner}/{self.github.repo}",
+                known=self.published_purls,
+                unpublished=unpublished,
+                ignored=set(self.ignored_packages or []) | set(claimed),
+            )
+        ]
 
     def upsert_sections(self, github_url=None):
         """Create or update sections in a member.

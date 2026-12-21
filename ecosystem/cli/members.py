@@ -525,6 +525,46 @@ class CliMembers:  # pylint: disable=too-many-public-methods
             project.update_cargo()
             self.dao.update(project.name_id, cargo=project.cargo)
 
+    def discover_packages(self, name=None, exclude: str = None):
+        """
+        Adds to `packages` what the registries attribute to the member's repository.
+
+        One lookup on packages.ecosyste.ms per member, plus one per unpublished crate or
+        distribution it declares. Each package found gets its section, filled from its
+        registry. To turn one down for good, move its purl to `ignored_packages`.
+
+        Args:
+            name: members whose name_id contains it. All of them if not given.
+            exclude: comma-separated membership statuses to leave out, like `-e alumni`.
+        """
+        exclude_set = parse_exclusions(exclude)
+        # by every member, alumni too: a package is never proposed to a second member
+        claimed = {}
+        for member in self.dao.get_all():
+            for purl in member.published_purls:
+                claimed[purl] = member.name_id
+        for project in self.dao.get_all(name):
+            if project.status and slugify(project.status) in exclude_set:
+                continue
+            found = project.discover_packages(
+                claimed={p for p, owner in claimed.items() if owner != project.name_id}
+            )
+            if not found:
+                continue
+            logger.info("%s: %s", project.name_id, ", ".join(str(url) for url in found))
+            project.packages += found
+            project.upsert_sections()
+            project.update_pypi()
+            project.update_crates()
+            project.update_julia()
+            self.dao.update(
+                project.name_id,
+                packages=project.packages,
+                pypi=project.pypi,
+                crates=project.crates,
+                julia=project.julia,
+            )
+
     def update_julia(self, name=None):
         """
         Updates Julia data.
