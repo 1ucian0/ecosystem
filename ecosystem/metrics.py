@@ -375,14 +375,15 @@ class ReleasesFile:
                     writer.writerow([*key, version, day])
 
 
-class IndirectDependentsFile:
-    """`qiskit_indirect_dependents.csv`: who reaches Qiskit through other packages, how.
+class QiskitDependentsFile:
+    """`qiskit_dependents.csv`: how the dependents Qiskit's count cannot name reach it.
 
-    A row per path, the shortest first, rewritten every week: it is a list of today's
-    graphs, not a series.
+    The indirect ones (`kind` "indirect"), through other packages, and the direct ones
+    held on an older Qiskit ("direct", a path of one step). A row per path, the shortest
+    first, rewritten every week: it is a list of today's graphs, not a series.
     """
 
-    HEADER = ["dependent", "version", "qiskit_version", "path"]
+    HEADER = ["dependent", "version", "kind", "qiskit_version", "path"]
 
     def __init__(self, path: Path):
         self.path = path
@@ -422,8 +423,8 @@ class MetricsStorage:
             section: MetricsFile(source, self.metrics_dir / f"{source.section}.csv")
             for section, source in DEPENDENTS.items()
         }
-        self.qiskit_indirect_dependents = IndirectDependentsFile(
-            self.metrics_dir / "qiskit_indirect_dependents.csv"
+        self.qiskit_dependents = QiskitDependentsFile(
+            self.metrics_dir / "qiskit_dependents.csv"
         )
 
     @staticmethod

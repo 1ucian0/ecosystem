@@ -16,9 +16,11 @@ import shutil
 import tempfile
 from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 
 from ecosystem.docs.qiskit_dependents_page import QiskitDependentsPage
 from ecosystem.metrics import MetricsStorage
+from ecosystem.qiskit_requirement import QiskitReleases
 
 
 class TestQiskitDependentsPage(TestCase):
@@ -28,6 +30,9 @@ class TestQiskitDependentsPage(TestCase):
         self.path = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.path)
         self.metrics = MetricsStorage(self.path)
+        patcher = patch.object(QiskitReleases, "latest", return_value="2.6.3")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def sample(self, month, direct, indirect):
         """Qiskit's counts, as `ci update_dependents` appends them"""
@@ -43,14 +48,15 @@ class TestQiskitDependentsPage(TestCase):
             ]
         )
 
-    def paths(self, *rows):
-        """`qiskit_indirect_dependents.csv`, a (dependent, path) per row"""
-        self.metrics.qiskit_indirect_dependents.write(
+    def paths(self, *rows, kind="indirect"):
+        """`qiskit_dependents.csv`, a (dependent, path) per row"""
+        self.metrics.qiskit_dependents.write(
             [
                 {
                     "dependent": dependent,
                     "version": "1.0",
-                    "qiskit_version": "2.6.3",
+                    "kind": kind,
+                    "qiskit_version": path.rsplit("qiskit ", 1)[1].split(" ")[0],
                     "path": path,
                 }
                 for dependent, path in rows
@@ -104,3 +110,37 @@ class TestQiskitDependentsPage(TestCase):
         """Rather than to PyPI"""
         self.paths(("kiwi", "apple 2.0 > qiskit 2.6.3"))
         self.assertIn("[apple](pypi/apple.md) 2.0", self.rendered({"apple"}))
+
+    def test_a_direct_dependent_on_an_older_qiskit(self):
+        """A table of its own, its edge into Qiskit marked"""
+        self.paths(("apple", "qiskit 1.4.3 (<2)"), kind="direct")
+        page = self.rendered()
+        self.assertIn("## Direct dependents on an older Qiskit", page)
+        self.assertIn(
+            "| [apple](https://pypi.org/project/apple/) | 1.0 | 1.4.3 "
+            "| [qiskit](https://pypi.org/project/qiskit/) 1.4.3 (<2) "
+            ':material-history:{ title="Older than Qiskit 2.6.3" } |',
+            page,
+        )
+        self.assertNotIn("## Indirect dependents", page)
+
+    def test_the_held_back_are_in_the_summary(self):
+        """Part of the direct count"""
+        self.sample(1, 699, 131)
+        self.paths(
+            ("apple", "qiskit 1.4.3 (<2)"), ("fig", "qiskit 2.1.0"), kind="direct"
+        )
+        self.assertIn(
+            "**699** packages on PyPI depend on `qiskit` directly (**2** of them on an "
+            "older Qiskit only), and **131** only through other packages.",
+            self.rendered(),
+        )
+
+    def test_an_indirect_path_into_an_older_qiskit_is_marked(self):
+        """Only the step into Qiskit, not the newest"""
+        self.paths(
+            ("kiwi", "apple 2.0 > qiskit 1.4.3 (<2)"), ("lime", "fig 1 > qiskit 2.6.3")
+        )
+        page = self.rendered()
+        self.assertEqual(1, page.count('{ title="Older than Qiskit 2.6.3" }'))
+        self.assertIn("qiskit/) 1.4.3 (<2) :material-history:", page)

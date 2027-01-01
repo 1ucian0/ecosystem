@@ -19,6 +19,8 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
+import requests
+
 from ecosystem.cli.ci import CliCI
 from ecosystem.deps_dev import DependencyPath, Dependents, DepsDevPackage
 from ecosystem.error_handling import EcosystemError
@@ -31,32 +33,48 @@ def listed(*names, version="1.0"):
     return [{"package": {"name": name}, "version": version} for name in names]
 
 
-def answer(direct=(), indirect=(), direct_count=None, indirect_count=None):
-    """The website's dependents of one version"""
-    return {
-        "directSample": listed(*direct),
-        "indirectSample": listed(*indirect),
+def answer(direct=(), indirect=(), direct_count=None, indirect_count=None, total=None):
+    """The website's dependents of one version; `total` when some are of both kinds"""
+    counts = {
         "directCount": len(direct) if direct_count is None else direct_count,
         "indirectCount": len(indirect) if indirect_count is None else indirect_count,
     }
+    return {
+        "directSample": listed(*direct),
+        "indirectSample": listed(*indirect),
+        "totalCount": sum(counts.values()) if total is None else total,
+    } | counts
 
 
-def fake_deps_dev(versions, answers, graphs=None):
-    """`request_json` as deps.dev would answer it: `answers` by version, None a 404"""
+def missing(url, missing_ok):
+    """A 404, as `request_json` answers it"""
+    if missing_ok:
+        return None
+    raise EcosystemError(f"Bad response {url}: Not Found (404)")
 
-    def request(url, **_):
+
+def fake_deps_dev(versions, answers, graphs=None, gone=()):
+    """`request_json` as deps.dev would answer it: `answers` by version, None a 404.
+
+    `graphs` by name, or by (name, version) for one release; every package has `versions`
+    but the `gone` ones.
+    """
+
+    def request(url, missing_ok=False, **_):
         if url.endswith("/dependents"):
             version = url.split("/v/")[1].split("/")[0]
             if answers.get(version) is None:
-                raise EcosystemError(f"Bad response {url}: Not Found (404)")
+                return missing(url, missing_ok)
             if answers[version] == "down":
                 raise EcosystemError(f"Bad response {url}: Unavailable (503)")
-            return answers[version]
+            return {"version": version} | answers[version]
         if url.endswith(":dependencies"):
-            name = url.split("/packages/")[1].split("/")[0]
-            if name not in (graphs or {}):
-                raise EcosystemError(f"Bad response {url}: Not Found (404)")
-            return graphs[name]
+            name, _, version = url.split("/packages/")[1].partition("/versions/")
+            version = version.removesuffix(":dependencies")
+            resolved = (graphs or {}).get((name, version), (graphs or {}).get(name))
+            return missing(url, missing_ok) if resolved is None else resolved
+        if url.split("/packages/")[1] in gone:
+            return missing(url, missing_ok)
         return {"versions": [{"versionKey": {"version": v}} for v in versions]}
 
     return patch("ecosystem.deps_dev.request_json", side_effect=request)
@@ -73,9 +91,9 @@ def graph(*edges, nodes):
 class TestCounts(TestCase):
     """A package's dependents, out of its versions'"""
 
-    def counts(self, answers):
+    def counts(self, answers, graphs=None):
         """The counts of a package with those versions"""
-        with fake_deps_dev(list(answers), answers):
+        with fake_deps_dev(list(answers), answers, graphs):
             return DepsDevPackage("pypi", "banana").counts()
 
     def test_a_dependent_of_two_versions_counts_once(self):
@@ -92,12 +110,117 @@ class TestCounts(TestCase):
         )
         self.assertEqual(Dependents(direct=1, indirect=2), counts)
 
-    def test_a_version_listing_fewer_than_it_counts_is_the_floor(self):
-        """The list stops at 100 names, so the union would miss the rest"""
-        counts = self.counts(
-            {"1.0": answer(["apple"]), "2.0": answer(["kiwi"], direct_count=570)}
+    #: the newest release names one of its 570 direct dependents; apple is listed under 1.0
+    CAPPED = {"1.0": answer(["apple"]), "2.0": answer(["kiwi"], direct_count=570)}
+
+    def test_a_dependent_held_on_an_older_version_adds_to_the_capped_count(self):
+        """The list stops at 100 names, and apple is none of the 570"""
+        graphs = {
+            "apple": graph((0, 1, "<2"), nodes=[("apple", "1"), ("banana", "1.0")])
+        }
+        self.assertEqual(571, self.counts(self.CAPPED, graphs).direct)
+
+    def test_a_dependent_reaching_the_capped_version_is_in_its_count(self):
+        """apple's release that resolves to 2.0 is one of the 570"""
+        graphs = {"apple": graph((0, 1, ""), nodes=[("apple", "1"), ("banana", "2.0")])}
+        self.assertEqual(570, self.counts(self.CAPPED, graphs).direct)
+
+    def test_any_release_of_the_dependent_can_reach_it(self):
+        """A looser older release of apple resolves to 2.0, its newest pins 1.0"""
+        graphs = {
+            ("apple", "2.0"): graph(
+                (0, 1, "<2"), nodes=[("apple", "2"), ("banana", "1.0")]
+            ),
+            ("apple", "1.0"): graph(
+                (0, 1, ""), nodes=[("apple", "1"), ("banana", "2.0")]
+            ),
+        }
+        self.assertEqual(570, self.counts(self.CAPPED, graphs).direct)
+
+    def test_a_dependent_gone_from_the_registry_is_not_held_back(self):
+        """deps.dev still lists it under the version it resolved to"""
+        with fake_deps_dev(list(self.CAPPED), self.CAPPED, gone={"apple"}):
+            self.assertEqual(570, DepsDevPackage("pypi", "banana").counts().direct)
+
+    def test_the_newest_release_held_back_is_the_one_kept(self):
+        """Not whichever deps.dev happens to list: that is the one whose path says how"""
+        graphs = {
+            ("apple", "2.0"): graph(
+                (0, 1, "<2"), nodes=[("apple", "2"), ("banana", "1.0")]
+            ),
+            ("apple", "1.0"): graph(
+                (0, 1, "<2"), nodes=[("apple", "1"), ("banana", "1.0")]
+            ),
+        }
+        with fake_deps_dev(list(self.CAPPED), self.CAPPED, graphs):
+            held_back = DepsDevPackage("pypi", "banana").older_only
+        self.assertEqual({"apple": "2.0"}, held_back["direct"])
+
+    def test_held_back_through_others_now_is_indirect(self):
+        """apple depended on banana 1.0 directly once; its newest release, through lime"""
+        graphs = {
+            "apple": graph(
+                (0, 1, ""),
+                (1, 2, "<2"),
+                nodes=[("apple", "2"), ("lime", "1"), ("banana", "1.0")],
+            )
+        }
+        self.assertEqual(
+            Dependents(direct=570, indirect=1), self.counts(self.CAPPED, graphs)
         )
-        self.assertEqual(570, counts.direct)
+
+    def test_a_dependent_of_both_kinds_is_direct(self):
+        """deps.dev counts a package with a release of each kind in both"""
+        answers = {
+            "1.0": answer(),
+            "2.0": answer(
+                ["kiwi"], ["kiwi"], direct_count=570, indirect_count=9, total=575
+            ),
+        }
+        self.assertEqual(Dependents(direct=570, indirect=5), self.counts(answers))
+
+    def test_an_indirect_one_held_on_an_older_version(self):
+        """Listed indirect under 1.0 only, and direct nowhere"""
+        answers = {
+            "1.0": answer([], ["lime"]),
+            "2.0": answer(["kiwi"], direct_count=570, indirect_count=9),
+        }
+        self.assertEqual(Dependents(direct=570, indirect=10), self.counts(answers))
+
+    def test_a_dropped_connection_is_tried_again(self):
+        """Once in thousands of requests deps.dev resets one"""
+        fail_once = [requests.exceptions.ConnectionError("reset"), {"versions": []}]
+        with patch("ecosystem.deps_dev.request_json", side_effect=fail_once):
+            with patch("ecosystem.deps_dev.time.sleep"):
+                self.assertEqual([], DepsDevPackage("pypi", "banana").versions())
+
+    def test_a_connection_that_keeps_dropping_is_an_error(self):
+        """An `EcosystemError`, so the package gets no row rather than the run dying"""
+        reset = requests.exceptions.ConnectionError("reset")
+        with patch("ecosystem.deps_dev.request_json", side_effect=reset):
+            with patch("ecosystem.deps_dev.time.sleep"):
+                with self.assertRaises(EcosystemError):
+                    DepsDevPackage("pypi", "banana").versions()
+
+    def test_direct_in_an_old_release_and_indirect_now_is_indirect(self):
+        """With a capped version, where it puts the dependent, as its count does"""
+        answers = {
+            "1.0": answer(["apple"]),
+            "2.0": answer(["kiwi"], ["apple"], direct_count=570),
+        }
+        graphs = {"apple": graph((0, 1, ""), nodes=[("apple", "2"), ("banana", "2.0")])}
+        with fake_deps_dev(list(answers), answers, graphs):
+            package = DepsDevPackage("pypi", "banana")
+            self.assertEqual(Dependents(direct=570, indirect=1), package.counts())
+            self.assertEqual({"apple": "1.0"}, package.indirect_dependents())
+
+    def test_no_graph_is_asked_when_the_lists_are_whole(self):
+        """Only a capped version needs the walk, a request per release of each dependent"""
+        answers = {"1.0": answer(["apple"]), "2.0": answer(["kiwi"])}
+        with fake_deps_dev(list(answers), answers) as request:
+            DepsDevPackage("pypi", "banana").counts()
+        urls = [call.args[0] for call in request.call_args_list]
+        self.assertFalse([url for url in urls if url.endswith(":dependencies")])
 
     def test_a_version_deps_dev_has_no_list_of_is_left_out(self):
         """A 404, like a release it has not resolved yet, is no dependents"""
@@ -162,7 +285,7 @@ class TestPaths(TestCase):
         self.assertEqual((None, []), DepsDevPackage.paths_in(resolved, "qiskit"))
 
     def test_a_path_prints_as_its_steps(self):
-        """What `qiskit_indirect_dependents.csv` stores"""
+        """What `qiskit_dependents.csv` stores"""
         path = DependencyPath((("apple", "2.0", "~=2.0"), ("qiskit", "2.6.3", "")))
         self.assertEqual("apple 2.0 (~=2.0) > qiskit 2.6.3", str(path))
 
@@ -229,11 +352,38 @@ package_name = "banana"
                 {
                     "dependent": "kiwi",
                     "version": "1.0",
+                    "kind": "indirect",
                     "qiskit_version": "2.6.3",
                     "path": "apple 2.0 > qiskit 2.6.3 (>=2)",
                 }
             ],
-            self.metrics.qiskit_indirect_dependents.read(),
+            self.metrics.qiskit_dependents.read(),
+        )
+
+    def test_a_direct_dependent_held_on_an_older_qiskit(self):
+        """Counted, and its edge into Qiskit stored; its other paths are not about it"""
+        graphs = {
+            "apple": graph(
+                (0, 2, "<2"),
+                (0, 1, ""),
+                (1, 2, ""),
+                nodes=[("apple", "1.0"), ("lime", "3.0"), ("qiskit", "1.0")],
+            )
+        }
+        self.run_it(TestCounts.CAPPED, graphs)
+        qiskit = self.metrics.dependents["pypi"].series("", "qiskit")
+        self.assertEqual("571", qiskit[-1]["direct"])
+        self.assertEqual(
+            [
+                {
+                    "dependent": "apple",
+                    "version": "2.0",
+                    "kind": "direct",
+                    "qiskit_version": "1.0",
+                    "path": "qiskit 1.0 (<2)",
+                }
+            ],
+            self.metrics.qiskit_dependents.read(),
         )
 
     def test_once_a_week(self):
@@ -246,11 +396,12 @@ package_name = "banana"
 
     def test_nothing_is_written_for_what_could_not_be_fetched(self):
         """No row, and the paths as they were"""
-        self.metrics.qiskit_indirect_dependents.write(
+        self.metrics.qiskit_dependents.write(
             [
                 {
                     "dependent": "kiwi",
                     "version": "1.0",
+                    "kind": "indirect",
                     "qiskit_version": "2.0.0",
                     "path": "apple 2.0 > qiskit 2.0.0",
                 }
@@ -259,7 +410,7 @@ package_name = "banana"
         self.run_it({"1.0": "down"})
         self.assertEqual([], self.metrics.dependents["pypi"].read())
         self.assertEqual(
-            "2.0.0", self.metrics.qiskit_indirect_dependents.read()[0]["qiskit_version"]
+            "2.0.0", self.metrics.qiskit_dependents.read()[0]["qiskit_version"]
         )
 
     def test_the_sample_date_is_today(self):

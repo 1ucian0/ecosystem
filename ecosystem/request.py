@@ -40,8 +40,9 @@ def request_json(
     content_handler=None,
     delay=None,
     token=None,
+    missing_ok=False,
 ):
-    # pylint: disable=too-many-branches
+    # pylint: disable=too-many-branches,too-many-arguments
     """Request content from a URL and parse it into a JSON-like Python object.
 
     This helper applies default headers, the access token given by the caller,
@@ -62,6 +63,7 @@ def request_json(
         token: Optional access token (like a GitHub PAT). When given, it is sent
             as `Authorization: Bearer <token>`, no matter the target host. It is
             the caller's job to provide the right token for the URL.
+        missing_ok: a 404 is an answer, None, rather than an error (which logs).
 
     Returns:
         Parsed response data. Non-dict results are wrapped as `{"data": ...}`.
@@ -108,6 +110,8 @@ def request_json(
         response = requests.get(str(url), headers=headers, timeout=240)
 
     if not response.ok:
+        if missing_ok and response.status_code == 404:
+            return None
         if "rate" in response.reason or response.status_code == 429:
             wait_for = delay * 2 if delay else 60
             if "X-RateLimit-Reset" in response.headers:
@@ -121,6 +125,7 @@ def request_json(
                 content_handler=content_handler,
                 delay=wait_for,
                 token=token,
+                missing_ok=missing_ok,
             )
         raise EcosystemError(
             f"Bad response {str(url)}: {response.reason} ({response.status_code})"

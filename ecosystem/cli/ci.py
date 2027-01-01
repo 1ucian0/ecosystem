@@ -154,8 +154,9 @@ class CliCI:
         """Samples the dependents of every package, and Qiskit's indirect ones.
 
         deps.dev's for PyPI, crates.io's for crates. Weekly: a PyPI package costs a
-        request per version. A package that could not be fetched gets no row, and
-        Qiskit's paths stay as they were if any failed.
+        request per version, and Qiskit a request per release of each dependent held on
+        an older one (some 2,400, five minutes). A package that could not be fetched gets
+        no row, and Qiskit's paths stay as they were if any failed.
 
         Args:
             every_days: do nothing when the newest sample is younger than this, so the
@@ -203,29 +204,35 @@ class CliCI:
                     sample(member.name_id, section, package.package_name)
         sample(QiskitReleases.MEMBER, "pypi", QiskitReleases.PACKAGE)
         metrics.compact()
-        CliCI._qiskit_indirect_dependents(metrics)
+        CliCI._qiskit_dependents(metrics)
 
     @staticmethod
-    def _qiskit_indirect_dependents(metrics: MetricsStorage):
-        """Rewrites `qiskit_indirect_dependents.csv`, or leaves it if anything failed"""
+    def _qiskit_dependents(metrics: MetricsStorage):
+        """Rewrites `qiskit_dependents.csv`, or leaves it if anything failed"""
         qiskit = DepsDevPackage("pypi", QiskitReleases.PACKAGE)
         rows = []
         try:
-            for name, version in sorted(qiskit.indirect_dependents().items()):
-                qiskit_version, paths = qiskit.paths_from(name, version)
-                rows += [
-                    {
-                        "dependent": name,
-                        "version": version,
-                        "qiskit_version": qiskit_version,
-                        "path": str(path),
-                    }
-                    for path in paths
-                ]
+            dependents = {"indirect": qiskit.indirect_dependents()}
+            dependents["direct"] = qiskit.older_only["direct"]
+            for kind, names in dependents.items():
+                for name, version in sorted(names.items()):
+                    qiskit_version, paths = qiskit.paths_from(name, version)
+                    rows += [
+                        {
+                            "dependent": name,
+                            "version": version,
+                            "kind": kind,
+                            "qiskit_version": qiskit_version,
+                            "path": str(path),
+                        }
+                        for path in paths
+                        # a direct one's other paths are its other dependencies' own
+                        if kind == "indirect" or len(path.steps) == 1
+                    ]
         except EcosystemError as error:
-            print(f"::warning::Qiskit's indirect dependents stay as they were: {error}")
+            print(f"::warning::Qiskit's dependents stay as they were: {error}")
             return
-        metrics.qiskit_indirect_dependents.write(rows)
+        metrics.qiskit_dependents.write(rows)
 
     @staticmethod
     def update_member_data(

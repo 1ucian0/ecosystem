@@ -1,5 +1,4 @@
 date,member,package,direct,indirect
-2026-12-31,,qiskit,570,109
 2026-12-31,aer_474599a7,qiskit-aer,220,57
 2026-12-31,aer_474599a7,qiskit-aer-gpu,5,0
 2026-12-31,aer_474599a7,qiskit-aer-gpu-cu11,1,0
@@ -146,3 +145,4 @@ date,member,package,direct,indirect
 2026-12-31,zephirum_b2b5fe46,zephirum,0,0
 2026-12-31,zksf_de9be4c6,qiskit-zksf,0,0
 2026-12-31,znepro_7b8f07f7,znepro,0,0
+2027-01-01,,qiskit,696,114

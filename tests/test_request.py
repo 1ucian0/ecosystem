@@ -329,6 +329,20 @@ class TestRequestJson(TestCase):
         self.assertIn("Not Found", str(context.exception))
         self.assertIn("404", str(context.exception))
 
+    def test_missing_ok_answers_a_404_with_none(self):
+        """deps.dev's 'not resolved yet', thousands a week, would each log an error"""
+        response = fake_response(ok=False, reason="Not Found", status_code=404)
+        with patch("ecosystem.request.requests.get", return_value=response):
+            with self.assertNoLogs("ecosystem", level="ERROR"):
+                self.assertIsNone(request_json("example.com/x", missing_ok=True))
+
+    def test_missing_ok_is_only_about_404(self):
+        """Any other failure still raises"""
+        response = fake_response(ok=False, reason="Unavailable", status_code=503)
+        with patch("ecosystem.request.requests.get", return_value=response):
+            with self.assertRaises(EcosystemError):
+                request_json("example.com/x", missing_ok=True)
+
 
 class TestRequestJsonDelay(TestCase):
     """Test class for the delay and rate limit handling of request_json."""
