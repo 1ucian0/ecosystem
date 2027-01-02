@@ -852,6 +852,12 @@ class TestPyPIData(unittest.TestCase):  # pylint: disable=too-many-public-method
         self.assertEqual(3, pypi_data.pepy_last_month_downloads)
         self.assertEqual(7, pypi_data.pepy_last_180_days_downloads)
 
+    def test_pepy_ci_is_never_carried_over(self):
+        """The with-CI numbers are backfilled only, a stored one is not repeated daily."""
+        pypi_data = PyPIData("banana-compiler", pepy_ci_last_month_downloads=5)
+        self.assertIsNone(pypi_data.pepy_ci_last_month_downloads)
+        self.assertIsNone(pypi_data.pepy_ci_last_180_days_downloads)
+
     def test_download_properties_fall_back_to_kwargs(self):
         """Download properties use kwargs until stats JSON has been fetched."""
         pypi_data = PyPIData(

@@ -58,6 +58,8 @@ class PyPIData(
         "last_180_days_downloads",
         "pepy_last_month_downloads",
         "pepy_last_180_days_downloads",
+        "pepy_ci_last_month_downloads",
+        "pepy_ci_last_180_days_downloads",
     ]
     aliases = {
         "version": "info.version",
@@ -384,7 +386,7 @@ class PyPIData(
             )
         return self._kwargs.get("last_180_days_downloads")
 
-    def request_pepy(self, time_range="ONE_YEAR"):
+    def request_pepy(self, time_range="ONE_YEAR", include_ci=False):
         """Daily downloads, `{"YYYY-MM-DD": count}`, from pepy.tech, CI downloads left out.
 
         Needs `PEPY_API_KEY` (pro API). Without it, or when the fetch fails, the stored
@@ -400,7 +402,7 @@ class PyPIData(
             raw_data = request_json(
                 "https://api.pepy.tech/service-api/v1/pro/projects/"
                 f"{self.package_name}/downloads"
-                f"?timeRange={time_range}&includeCIDownloads=false",
+                f"?timeRange={time_range}&includeCIDownloads={str(include_ci).lower()}",
                 headers={"Accept": "application/json", "X-Api-Key": api_key},
             )
         except EcosystemError:
@@ -434,6 +436,19 @@ class PyPIData(
         if self._pepy_json:
             return self.downloads_in_last(self._pepy_json, 180)
         return self._kwargs.get("pepy_last_180_days_downloads")
+
+    @property
+    def pepy_ci_last_month_downloads(self):
+        """pepy.tech with CI, for comparison only: backfilled, the daily run leaves it empty.
+
+        Fetching it too would double the pepy requests, past the plan's monthly quota.
+        """
+        return None
+
+    @property
+    def pepy_ci_last_180_days_downloads(self):
+        """pepy.tech with CI, see `pepy_ci_last_month_downloads`"""
+        return None
 
     @property
     def license(self):
