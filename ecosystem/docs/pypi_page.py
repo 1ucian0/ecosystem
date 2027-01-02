@@ -14,7 +14,6 @@
 """Pages in https://qiskit.github.io/ecosystem/pypi/<package-name>"""
 
 from datetime import date
-from statistics import StatisticsError, correlation
 
 from ecosystem.docs.metrics_chart import MetricsChart
 from ecosystem.docs import command_block
@@ -27,7 +26,7 @@ from .project_page import ProjectPage
 
 
 class DownloadsChart(MetricsChart):
-    """A line per source, broken where a source has no sample for a while.
+    """A line with CI and one without, broken where there is no sample for a while.
 
     Held across a hole (like a window pepy has no data for), a step line would draw a
     number nobody measured.
@@ -47,7 +46,11 @@ class DownloadsChart(MetricsChart):
             previous[series] = day
             point["segment"] = f"{series} {segment.get(series, 0)}"
         spec = super().spec()
-        spec["layer"][0]["encoding"]["detail"] = {"field": "segment", "type": "nominal"}
+        encoding = spec["layer"][0]["encoding"]
+        encoding["detail"] = {"field": "segment", "type": "nominal"}
+        encoding["x"] = {**encoding["x"], "axis": {"format": "%b %Y"}}
+        if "color" in encoding:
+            encoding["color"]["legend"] = {"orient": "bottom"}
         return spec
 
 
@@ -71,64 +74,22 @@ class PypiPage(ProjectPage):
         # lines += self.checkups()
         return lines
 
-    #: (pypistats column, pepy column, title): the same window from both sources
-    DOWNLOADS = (
-        (
-            "last_month_downloads",
-            "pepy_%slast_month_downloads",
-            "Downloads, last month",
-        ),
-        (
-            "last_180_days_downloads",
-            "pepy_%slast_180_days_downloads",
-            "Downloads, last 180 days",
-        ),
-    )
-
     def charts(self):
         """The time graphs of this package, out of `metrics/pypi.csv`"""
         rows = self.metrics.files["pypi"].series(
             self.project.name_id, self.package.package_name
         )
-        charts = []
-        for pypistats, pepy, title in self.DOWNLOADS:
-            chart = DownloadsChart(title=title, unit="downloads")
-            chart.add(rows, pypistats, "pypistats")
-            chart.add(rows, pepy % "", "pepy.tech, without CI")
-            chart.add(rows, pepy % "ci_", "pepy.tech, with CI")
-            chart.subtitle = self.agreement(rows, pypistats, pepy)
-            chart.releases = self.metrics.releases.releases(
-                self.project.name_id, "pypi", self.package.package_name
-            )
-            charts.append(chart)
+        chart = DownloadsChart(title="Downloads in the last 30 days", unit="downloads")
+        chart.add(rows, "last_month_downloads_with_ci", "with CI")
+        chart.add(rows, "last_month_downloads", "without CI")
+        chart.releases = self.metrics.releases.releases(
+            self.project.name_id, "pypi", self.package.package_name
+        )
+        charts = [chart]
         if self.project.github:
             # GitHub counts dependents per repository, so this is the project's
             charts.append(self.dependents_chart())
         return [chart for chart in charts if not chart.is_empty]
-
-    @staticmethod
-    def correlation(rows, column, other):
-        """(r, samples) of two columns, on the rows with both; None when it cannot be told"""
-        pairs = [
-            (int(row[column]), int(row[other]))
-            for row in rows
-            if row.get(column) not in (None, "") and row.get(other) not in (None, "")
-        ]
-        if len(pairs) < 3:
-            return None
-        try:
-            return correlation(*zip(*pairs)), len(pairs)
-        except StatisticsError:  # one of them never changed
-            return None
-
-    def agreement(self, rows, pypistats, pepy):
-        """How each pepy series moves with pypistats, on the days both have a number"""
-        parts = []
-        for label, column in (("without CI", pepy % ""), ("with CI", pepy % "ci_")):
-            found = self.correlation(rows, pypistats, column)
-            if found:
-                parts.append(f"{found[0]:.2f} {label}")
-        return "r with pypistats: " + ", ".join(parts) if parts else None
 
     def general_summary(self):
         return (

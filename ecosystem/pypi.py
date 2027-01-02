@@ -56,10 +56,7 @@ class PyPIData(
         "highest_supported_qiskit_version",
         "last_month_downloads",
         "last_180_days_downloads",
-        "pepy_last_month_downloads",
-        "pepy_last_180_days_downloads",
-        "pepy_ci_last_month_downloads",
-        "pepy_ci_last_180_days_downloads",
+        "last_month_downloads_with_ci",
     ]
     aliases = {
         "version": "info.version",
@@ -78,7 +75,6 @@ class PyPIData(
         self._kwargs = kwargs or {}
         self._pypi_json = None
         self._pypi_simple_json = None
-        self._pypistats_json = None
         self._pepy_json = None
 
     def __repr__(self):
@@ -123,13 +119,10 @@ class PyPIData(
         Fetches remote jsons data from:
           - https://pypi.org/pypi/{self.package_name}/json
           - https://pypi.org/simple/{self.package_name}/
-          - https://pypistats.org/api/packages/{self.package_name}/
           - https://api.pepy.tech/service-api/v1/pro/projects/{self.package_name}/downloads
         """
         self._pypi_json = self.request_pypi()
         self._pypi_simple_json = self.request_pypi_simple()
-        if self._pypistats_json is None:
-            self._pypistats_json = self.request_pypistats()
         if self._pepy_json is None:
             self._pepy_json = self.request_pepy()
 
@@ -338,54 +331,6 @@ class PyPIData(
             return self._kwargs["requires_qiskit"]
         return None
 
-    def request_pypistats(self):
-        """uses pypistats to get stats about python package"""
-        getters = ["recent", "overall"]
-        ret = {}
-        for getter in getters:
-            try:
-                raw_data = request_json(
-                    f"https://pypistats.org/api/packages/{self.package_name}/{getter}",
-                    delay=3,
-                )
-            except EcosystemError as err:
-                if "Not Found (404)" in err.message:
-                    return ret
-                raise err
-
-            if isinstance(raw_data["data"], list):
-                ret[raw_data["type"]] = {
-                    "with_mirrors": sum(
-                        i["downloads"]
-                        for i in raw_data["data"]
-                        if i["category"] == "with_mirrors"
-                    ),
-                    "without_mirrors": sum(
-                        i["downloads"]
-                        for i in raw_data["data"]
-                        if i["category"] == "without_mirrors"
-                    ),
-                }
-            else:
-                ret[raw_data["type"]] = raw_data["data"]
-        return ret
-
-    @property
-    def last_month_downloads(self):
-        """Last month downloads say something about current popularity"""
-        if self._pypistats_json:
-            return self._pypistats_json.get("recent_downloads", {}).get("last_month")
-        return self._kwargs.get("last_month_downloads")
-
-    @property
-    def last_180_days_downloads(self):
-        """Last 180-day downloads say something about current popularity"""
-        if self._pypistats_json:
-            return self._pypistats_json.get("overall_downloads", {}).get(
-                "without_mirrors"
-            )
-        return self._kwargs.get("last_180_days_downloads")
-
     def request_pepy(self, time_range="ONE_YEAR", include_ci=False):
         """Daily downloads, `{"YYYY-MM-DD": count}`, from pepy.tech, CI downloads left out.
 
@@ -424,30 +369,25 @@ class PyPIData(
         )
 
     @property
-    def pepy_last_month_downloads(self):
-        """Last 30-day downloads according to pepy.tech, without CI"""
+    def last_month_downloads(self):
+        """Last 30-day downloads, CI left out: what people install, not pipelines"""
         if self._pepy_json:
             return self.downloads_in_last(self._pepy_json, 30)
-        return self._kwargs.get("pepy_last_month_downloads")
+        return self._kwargs.get("last_month_downloads")
 
     @property
-    def pepy_last_180_days_downloads(self):
-        """Last 180-day downloads according to pepy.tech, without CI"""
+    def last_180_days_downloads(self):
+        """Last 180-day downloads, CI left out"""
         if self._pepy_json:
             return self.downloads_in_last(self._pepy_json, 180)
-        return self._kwargs.get("pepy_last_180_days_downloads")
+        return self._kwargs.get("last_180_days_downloads")
 
     @property
-    def pepy_ci_last_month_downloads(self):
-        """pepy.tech with CI, for comparison only: backfilled, the daily run leaves it empty.
+    def last_month_downloads_with_ci(self):
+        """Last 30-day downloads with CI: backfilled only, the daily run leaves it empty.
 
         Fetching it too would double the pepy requests, past the plan's monthly quota.
         """
-        return None
-
-    @property
-    def pepy_ci_last_180_days_downloads(self):
-        """pepy.tech with CI, see `pepy_ci_last_month_downloads`"""
         return None
 
     @property

@@ -19,7 +19,7 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import patch
 
-from ecosystem.docs.pypi_page import PypiPage
+from ecosystem.docs.pypi_page import DownloadsChart, PypiPage
 from ecosystem.github import GitHubData
 from ecosystem.docs.project_page import ProjectPage
 from ecosystem.member import Member
@@ -205,3 +205,50 @@ class TestTheOverTimeSection(PypiPageTestCase):
                 page.project.name_id, member, date(2026, month, 1)
             )
         self.assertIn('"text":"New GitHub dependents per month"', self.rendered())
+
+
+class TestTheDownloadsChart(TestCase):
+    """One chart, a line with CI and one without"""
+
+    def chart(self):
+        """The line layer of a chart of three samples, the last one 52 days later"""
+        rows = [
+            {
+                "date": "2026-01-01",
+                "last_month_downloads": "1",
+                "last_month_downloads_with_ci": "2",
+            },
+            {
+                "date": "2026-01-08",
+                "last_month_downloads": "3",
+                "last_month_downloads_with_ci": "4",
+            },
+            {
+                "date": "2026-03-01",
+                "last_month_downloads": "5",
+                "last_month_downloads_with_ci": "6",
+            },
+        ]
+        chart = DownloadsChart(title="Downloads in the last 30 days", unit="downloads")
+        chart.add(rows, "last_month_downloads_with_ci", "with CI")
+        chart.add(rows, "last_month_downloads", "without CI")
+        return chart.spec()["layer"][0]
+
+    def test_the_legend_is_at_the_bottom_and_the_axis_has_the_year(self):
+        """Three-letter months and the year, so a long history reads"""
+        encoding = self.chart()["encoding"]
+        self.assertEqual("bottom", encoding["color"]["legend"]["orient"])
+        self.assertEqual("%b %Y", encoding["x"]["axis"]["format"])
+
+    def test_a_line_breaks_over_a_month_without_samples(self):
+        """Seven days apart is one line; 52 days apart is not joined"""
+        segments = {
+            (p["series"], p["date"]): p["segment"]
+            for p in self.chart()["data"]["values"]
+        }
+        self.assertEqual(
+            segments["with CI", "2026-01-01"], segments["with CI", "2026-01-08"]
+        )
+        self.assertNotEqual(
+            segments["with CI", "2026-01-08"], segments["with CI", "2026-03-01"]
+        )
