@@ -163,9 +163,10 @@ class TestStorage(TestCase):
         self.storage.record("banana_1", member_dict(), DAY, sections={"pypi"})
         self.assertEqual(
             [
-                "date,member,package,last_month_downloads,last_180_days_downloads",
-                "2026-12-01,banana_1,banana,1,2",
-                "2026-12-29,banana_1,banana,1000,",
+                "date,member,package,last_month_downloads,last_180_days_downloads,"
+                "pepy_last_month_downloads,pepy_last_180_days_downloads",
+                "2026-12-01,banana_1,banana,1,2,,",
+                "2026-12-29,banana_1,banana,1000,,,",
             ],
             pypi.read_text().splitlines(),
         )

@@ -56,6 +56,8 @@ class PyPIData(
         "highest_supported_qiskit_version",
         "last_month_downloads",
         "last_180_days_downloads",
+        "pepy_last_month_downloads",
+        "pepy_last_180_days_downloads",
     ]
     aliases = {
         "version": "info.version",
@@ -74,6 +76,7 @@ class PyPIData(
         self._kwargs = kwargs or {}
         self._pypi_json = None
         self._pypi_simple_json = None
+        self._pypistats_json = None
         self._pepy_json = None
 
     def __repr__(self):
@@ -118,10 +121,13 @@ class PyPIData(
         Fetches remote jsons data from:
           - https://pypi.org/pypi/{self.package_name}/json
           - https://pypi.org/simple/{self.package_name}/
+          - https://pypistats.org/api/packages/{self.package_name}/
           - https://api.pepy.tech/service-api/v1/pro/projects/{self.package_name}/downloads
         """
         self._pypi_json = self.request_pypi()
         self._pypi_simple_json = self.request_pypi_simple()
+        if self._pypistats_json is None:
+            self._pypistats_json = self.request_pypistats()
         if self._pepy_json is None:
             self._pepy_json = self.request_pepy()
 
@@ -330,11 +336,59 @@ class PyPIData(
             return self._kwargs["requires_qiskit"]
         return None
 
-    def request_pepy(self):
-        """Daily downloads over the last year, `{"YYYY-MM-DD": count}`, from pepy.tech.
+    def request_pypistats(self):
+        """uses pypistats to get stats about python package"""
+        getters = ["recent", "overall"]
+        ret = {}
+        for getter in getters:
+            try:
+                raw_data = request_json(
+                    f"https://pypistats.org/api/packages/{self.package_name}/{getter}",
+                    delay=3,
+                )
+            except EcosystemError as err:
+                if "Not Found (404)" in err.message:
+                    return ret
+                raise err
+
+            if isinstance(raw_data["data"], list):
+                ret[raw_data["type"]] = {
+                    "with_mirrors": sum(
+                        i["downloads"]
+                        for i in raw_data["data"]
+                        if i["category"] == "with_mirrors"
+                    ),
+                    "without_mirrors": sum(
+                        i["downloads"]
+                        for i in raw_data["data"]
+                        if i["category"] == "without_mirrors"
+                    ),
+                }
+            else:
+                ret[raw_data["type"]] = raw_data["data"]
+        return ret
+
+    @property
+    def last_month_downloads(self):
+        """Last month downloads say something about current popularity"""
+        if self._pypistats_json:
+            return self._pypistats_json.get("recent_downloads", {}).get("last_month")
+        return self._kwargs.get("last_month_downloads")
+
+    @property
+    def last_180_days_downloads(self):
+        """Last 180-day downloads say something about current popularity"""
+        if self._pypistats_json:
+            return self._pypistats_json.get("overall_downloads", {}).get(
+                "without_mirrors"
+            )
+        return self._kwargs.get("last_180_days_downloads")
+
+    def request_pepy(self, time_range="ONE_YEAR"):
+        """Daily downloads, `{"YYYY-MM-DD": count}`, from pepy.tech, CI downloads left out.
 
         Needs `PEPY_API_KEY` (pro API). Without it, or when the fetch fails, the stored
-        numbers stay. CI downloads are counted, as pypistats did, to keep the series comparable.
+        numbers stay.
         """
         api_key = getenv("PEPY_API_KEY")
         if not api_key:
@@ -345,7 +399,8 @@ class PyPIData(
         try:
             raw_data = request_json(
                 "https://api.pepy.tech/service-api/v1/pro/projects/"
-                f"{self.package_name}/downloads?timeRange=ONE_YEAR",
+                f"{self.package_name}/downloads"
+                f"?timeRange={time_range}&includeCIDownloads=false",
                 headers={"Accept": "application/json", "X-Api-Key": api_key},
             )
         except EcosystemError:
@@ -355,29 +410,30 @@ class PyPIData(
             for day, per_version in raw_data.get("downloads", {}).items()
         }
 
-    def _downloads_in_last(self, days):
-        """Downloads in the `days` days up to the newest day pepy has"""
-        newest = date.fromisoformat(max(self._pepy_json))
-        since = newest - timedelta(days=days)
+    @staticmethod
+    def downloads_in_last(daily: dict, days: int, until: date = None) -> int:
+        """Downloads in the `days` days up to `until`, by default the newest day in `daily`"""
+        until = until or date.fromisoformat(max(daily))
+        since = until - timedelta(days=days)
         return sum(
             count
-            for day, count in self._pepy_json.items()
-            if date.fromisoformat(day) > since
+            for day, count in daily.items()
+            if since < date.fromisoformat(day) <= until
         )
 
     @property
-    def last_month_downloads(self):
-        """Last month downloads say something about current popularity"""
+    def pepy_last_month_downloads(self):
+        """Last 30-day downloads according to pepy.tech, without CI"""
         if self._pepy_json:
-            return self._downloads_in_last(30)
-        return self._kwargs.get("last_month_downloads")
+            return self.downloads_in_last(self._pepy_json, 30)
+        return self._kwargs.get("pepy_last_month_downloads")
 
     @property
-    def last_180_days_downloads(self):
-        """Last 180-day downloads say something about current popularity"""
+    def pepy_last_180_days_downloads(self):
+        """Last 180-day downloads according to pepy.tech, without CI"""
         if self._pepy_json:
-            return self._downloads_in_last(180)
-        return self._kwargs.get("last_180_days_downloads")
+            return self.downloads_in_last(self._pepy_json, 180)
+        return self._kwargs.get("pepy_last_180_days_downloads")
 
     @property
     def license(self):

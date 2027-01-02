@@ -175,6 +175,8 @@ SOURCES = (
         (
             Column("last_month_downloads", "last_month_downloads"),
             Column("last_180_days_downloads", "last_180_days_downloads"),
+            Column("pepy_last_month_downloads", "pepy_last_month_downloads"),
+            Column("pepy_last_180_days_downloads", "pepy_last_180_days_downloads"),
         ),
     ),
     Source(

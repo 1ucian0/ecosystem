@@ -13,6 +13,8 @@
 
 """Pages in https://qiskit.github.io/ecosystem/pypi/<package-name>"""
 
+from statistics import StatisticsError, correlation, fmean
+
 from ecosystem.docs.metrics_chart import MetricsChart
 from ecosystem.docs import command_block
 from ecosystem.docs.card import (
@@ -43,27 +45,56 @@ class PypiPage(ProjectPage):
         # lines += self.checkups()
         return lines
 
+    #: (pypistats column, pepy column, title): the same window from both sources
+    DOWNLOADS = (
+        ("last_month_downloads", "pepy_last_month_downloads", "Downloads, last month"),
+        (
+            "last_180_days_downloads",
+            "pepy_last_180_days_downloads",
+            "Downloads, last 180 days",
+        ),
+    )
+
     def charts(self):
         """The time graphs of this package, out of `metrics/pypi.csv`"""
-        charts = [
-            MetricsChart.from_metrics(
-                self.metrics,
-                "pypi",
-                column,
-                self.project.name_id,
-                [self.package.package_name],
-                title=title,
-                unit="downloads",
+        rows = self.metrics.files["pypi"].series(
+            self.project.name_id, self.package.package_name
+        )
+        charts = []
+        for pypistats, pepy, title in self.DOWNLOADS:
+            chart = MetricsChart(title=title, unit="downloads")
+            chart.add(rows, pypistats, "pypistats")
+            chart.add(rows, pepy, "pepy.tech, without CI")
+            chart.subtitle = self.agreement(rows, pypistats, pepy)
+            chart.releases = self.metrics.releases.releases(
+                self.project.name_id, "pypi", self.package.package_name
             )
-            for column, title in (
-                ("last_month_downloads", "Downloads, last month"),
-                ("last_180_days_downloads", "Downloads, last 180 days"),
-            )
-        ]
+            charts.append(chart)
         if self.project.github:
             # GitHub counts dependents per repository, so this is the project's
             charts.append(self.dependents_chart())
         return [chart for chart in charts if not chart.is_empty]
+
+    @staticmethod
+    def agreement(rows, column, other):
+        """How the two sources move together, on the days both have a number"""
+        pairs = [
+            (int(row[column]), int(row[other]))
+            for row in rows
+            if row.get(column) not in (None, "") and row.get(other) not in (None, "")
+        ]
+        if len(pairs) < 3:
+            return None
+        xs, ys = zip(*pairs)
+        try:
+            r = correlation(xs, ys)
+        except StatisticsError:  # one of them never changed
+            return None
+        ratio = fmean(y / x for x, y in pairs if x)
+        return (
+            f"correlation r = {r:.2f} over {len(pairs)} samples; "
+            f"pepy.tech is {ratio:.0%} of pypistats on average"
+        )
 
     def general_summary(self):
         return (

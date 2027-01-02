@@ -400,6 +400,17 @@ class TestRequestJsonDelay(TestCase):
                     request_json("example.com/x")
         sleep.assert_called_once_with(120)
 
+    def test_rate_limit_retry_after_header(self):
+        """Tests that Retry-After (pepy.tech) sets how long to wait, plus a second"""
+        limited = self.rate_limited({"Retry-After": "7"})
+        with patch("ecosystem.request.time.sleep") as sleep:
+            with patch(
+                "ecosystem.request.requests.get",
+                side_effect=[limited, fake_response('{"a": 1}')],
+            ):
+                request_json("example.com/x")
+        sleep.assert_called_once_with(8)
+
     def test_rate_limit_reset_too_far_in_the_future(self):
         """Tests that a reset further than 15 minutes away is an error"""
         limited = self.rate_limited({"X-RateLimit-Reset": str(NOW + 1000)})

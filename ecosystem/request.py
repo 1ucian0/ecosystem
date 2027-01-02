@@ -112,6 +112,9 @@ def request_json(
             wait_for = delay * 2 if delay else 60
             if "X-RateLimit-Reset" in response.headers:
                 wait_for = int(response.headers["X-RateLimit-Reset"]) - int(time.time())
+            elif response.headers.get("Retry-After", "").isdigit():
+                # pepy.tech asks for a few seconds, not the minute-and-doubling default
+                wait_for = int(response.headers["Retry-After"]) + 1
             return request_json(
                 url=url.original_url,
                 headers=headers,
