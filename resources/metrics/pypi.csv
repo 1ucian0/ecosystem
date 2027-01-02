@@ -1125,7 +1125,6 @@ date,member,package,last_month_downloads,last_180_days_downloads,pepy_last_month
 2025-07-18,dynamics_4bf110b1,qiskit-dynamics,,,,,2204,
 2025-07-18,experiments_6e94a8b7,qiskit-experiments,,,,,39626,
 2025-07-18,finance_8ebeec26,qiskit-finance,,,,,6206,
-2025-07-18,ibmtranspi_97531755,qiskit-ibm-transpiler,,,,,869829,
 2025-07-18,machinelea_18986ebc,qiskit-machine-learning,,,,,31891,
 2025-07-18,mpf_99eb5c40,qiskit-addon-mpf,,,,,1083,
 2025-07-18,mqtcore_2309e6fb,mqt-core,,,,,18570,138172
@@ -1138,8 +1137,6 @@ date,member,package,last_month_downloads,last_180_days_downloads,pepy_last_month
 2025-07-18,sphinxthem_f3f07e5f,qiskit-sphinx-theme,,,,,31147,
 2025-07-19,azurequant_8abf631e,azure-quantum,,,,,17211,118508
 2025-07-19,sqd_fe036eac,qiskit-addon-sqd,,,,,5342,
-2025-07-20,aer_474599a7,qiskit-aer,,,,,1190760,
-2025-07-20,ibmquantum_984595e9,qiskit-ibm-runtime,,,,,1080021,
 2025-07-20,m3_875968b2,mthree,,,,,12477,
 2025-07-21,functionsc_81dcc42e,qiskit-ibm-catalog,,,,,4200,
 2025-07-25,aer_474599a7,qiskit-aer-gpu,,,,,7119,
@@ -1152,7 +1149,6 @@ date,member,package,last_month_downloads,last_180_days_downloads,pepy_last_month
 2025-07-25,dynamics_4bf110b1,qiskit-dynamics,,,,,2056,
 2025-07-25,experiments_6e94a8b7,qiskit-experiments,,,,,38182,
 2025-07-25,finance_8ebeec26,qiskit-finance,,,,,7347,
-2025-07-25,ibmtranspi_97531755,qiskit-ibm-transpiler,,,,,351206,
 2025-07-25,machinelea_18986ebc,qiskit-machine-learning,,,,,34425,
 2025-07-25,mpf_99eb5c40,qiskit-addon-mpf,,,,,1103,
 2025-07-25,mqtcore_2309e6fb,mqt-core,,,,,23419,139058
@@ -1165,8 +1161,6 @@ date,member,package,last_month_downloads,last_180_days_downloads,pepy_last_month
 2025-07-25,sphinxthem_f3f07e5f,qiskit-sphinx-theme,,,,,24589,
 2025-07-26,azurequant_8abf631e,azure-quantum,,,,,18122,119010
 2025-07-26,sqd_fe036eac,qiskit-addon-sqd,,,,,6686,
-2025-07-27,aer_474599a7,qiskit-aer,,,,,672239,
-2025-07-27,ibmquantum_984595e9,qiskit-ibm-runtime,,,,,559871,
 2025-07-27,m3_875968b2,mthree,,,,,17068,
 2025-07-28,functionsc_81dcc42e,qiskit-ibm-catalog,,,,,4276,
 2025-08-01,aer_474599a7,qiskit-aer-gpu,,,,,7943,
@@ -1766,8 +1760,8 @@ date,member,package,last_month_downloads,last_180_days_downloads,pepy_last_month
 2025-12-12,sphinxthem_f3f07e5f,qiskit-sphinx-theme,,,,,30615,
 2025-12-13,azurequant_8abf631e,azure-quantum,,,14817,,22672,146108
 2025-12-13,sqd_fe036eac,qiskit-addon-sqd,,,,,3674,
-2025-12-14,aer_474599a7,qiskit-aer,,,,,695962,3736823
-2025-12-14,ibmquantum_984595e9,qiskit-ibm-runtime,,,,,475937,2803132
+2025-12-14,aer_474599a7,qiskit-aer,,,,,695962,
+2025-12-14,ibmquantum_984595e9,qiskit-ibm-runtime,,,,,475937,
 2025-12-14,m3_875968b2,mthree,,,,,21848,113634
 2025-12-15,functionsc_81dcc42e,qiskit-ibm-catalog,,,,,2364,17845
 2025-12-18,optmapper_ef4e120a,qiskit-addon-opt-mapper,,,349,,349,
@@ -1781,7 +1775,7 @@ date,member,package,last_month_downloads,last_180_days_downloads,pepy_last_month
 2025-12-19,dynamics_4bf110b1,qiskit-dynamics,,,,,11634,54517
 2025-12-19,experiments_6e94a8b7,qiskit-experiments,,,,,65480,336373
 2025-12-19,finance_8ebeec26,qiskit-finance,,,,,12961,65015
-2025-12-19,ibmtranspi_97531755,qiskit-ibm-transpiler,,,,,4156,517660
+2025-12-19,ibmtranspi_97531755,qiskit-ibm-transpiler,,,,,4156,
 2025-12-19,machinelea_18986ebc,qiskit-machine-learning,,,,,69981,319024
 2025-12-19,mpf_99eb5c40,qiskit-addon-mpf,,,,,694,5074
 2025-12-19,mqtcore_2309e6fb,mqt-core,,,12058,,83835,321225
@@ -1794,8 +1788,8 @@ date,member,package,last_month_downloads,last_180_days_downloads,pepy_last_month
 2025-12-19,sphinxthem_f3f07e5f,qiskit-sphinx-theme,,,,,33483,147199
 2025-12-20,azurequant_8abf631e,azure-quantum,,,13160,,20913,147326
 2025-12-20,sqd_fe036eac,qiskit-addon-sqd,,,,,3602,25563
-2025-12-21,aer_474599a7,qiskit-aer,,,,,635649,3303418
-2025-12-21,ibmquantum_984595e9,qiskit-ibm-runtime,,,,,364483,2318841
+2025-12-21,aer_474599a7,qiskit-aer,,,,,635649,
+2025-12-21,ibmquantum_984595e9,qiskit-ibm-runtime,,,,,364483,
 2025-12-21,m3_875968b2,mthree,,,,,16892,115342
 2025-12-22,functionsc_81dcc42e,qiskit-ibm-catalog,,,,,2541,18045
 2025-12-25,optmapper_ef4e120a,qiskit-addon-opt-mapper,,,315,,315,
@@ -1809,7 +1803,7 @@ date,member,package,last_month_downloads,last_180_days_downloads,pepy_last_month
 2025-12-26,dynamics_4bf110b1,qiskit-dynamics,,,,,8209,54260
 2025-12-26,experiments_6e94a8b7,qiskit-experiments,,,,,54252,329710
 2025-12-26,finance_8ebeec26,qiskit-finance,,,,,11453,65306
-2025-12-26,ibmtranspi_97531755,qiskit-ibm-transpiler,,,,,3713,345524
+2025-12-26,ibmtranspi_97531755,qiskit-ibm-transpiler,,,,,3713,
 2025-12-26,machinelea_18986ebc,qiskit-machine-learning,,,,,60430,319009
 2025-12-26,mpf_99eb5c40,qiskit-addon-mpf,,,,,654,4870
 2025-12-26,mqtcore_2309e6fb,mqt-core,,,11331,,68219,328572
@@ -1822,8 +1816,8 @@ date,member,package,last_month_downloads,last_180_days_downloads,pepy_last_month
 2025-12-26,sphinxthem_f3f07e5f,qiskit-sphinx-theme,,,,,30363,140479
 2025-12-27,azurequant_8abf631e,azure-quantum,,,11715,,19517,147346
 2025-12-27,sqd_fe036eac,qiskit-addon-sqd,,,,,3011,24837
-2025-12-28,aer_474599a7,qiskit-aer,,,,,551462,3043857
-2025-12-28,ibmquantum_984595e9,qiskit-ibm-runtime,,,,,302926,2062012
+2025-12-28,aer_474599a7,qiskit-aer,,,,,551462,
+2025-12-28,ibmquantum_984595e9,qiskit-ibm-runtime,,,,,302926,
 2025-12-28,m3_875968b2,mthree,,,,,15648,116121
 2025-12-29,functionsc_81dcc42e,qiskit-ibm-catalog,,,,,2378,17618
 2026-01-01,optmapper_ef4e120a,qiskit-addon-opt-mapper,,,303,,303,
