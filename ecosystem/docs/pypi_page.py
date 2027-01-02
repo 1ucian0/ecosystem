@@ -91,10 +91,7 @@ class PypiPage(ProjectPage):
         except StatisticsError:  # one of them never changed
             return None
         ratio = fmean(y / x for x, y in pairs if x)
-        return (
-            f"correlation r = {r:.2f} over {len(pairs)} samples; "
-            f"pepy.tech is {ratio:.0%} of pypistats on average"
-        )
+        return f"r = {r:.2f} over {len(pairs)} days, pepy at {ratio:.0%} of pypistats"
 
     def general_summary(self):
         return (
