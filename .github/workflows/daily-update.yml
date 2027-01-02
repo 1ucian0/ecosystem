@@ -27,6 +27,7 @@ jobs:
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         BITLY_TOKEN: ${{ secrets.BITLY_TOKEN }}
+        PEPY_API_KEY: ${{ secrets.PEPY_API_KEY }}
       run: |
         python manager.py members update_urls
         python manager.py ci create_sections

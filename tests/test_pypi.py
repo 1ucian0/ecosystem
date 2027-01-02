@@ -47,7 +47,7 @@ class TestPyPIData(unittest.TestCase):  # pylint: disable=too-many-public-method
     def _update_with_pypi_json(self, pypi_data, pypi_payload):
         """Populate a PyPIData object through its public update flow."""
         with patch("ecosystem.pypi.request_json", return_value=pypi_payload):
-            with patch.object(PyPIData, "request_pypistats", return_value={}):
+            with patch.object(PyPIData, "request_pepy", return_value={}):
                 pypi_data.update_json()
 
     def test_package_names_are_canonicalized_and_serialized(self):
@@ -106,11 +106,11 @@ class TestPyPIData(unittest.TestCase):  # pylint: disable=too-many-public-method
             with self.assertRaises(EcosystemError):
                 PyPIData.from_url(URL("https://pypi.org/simple/banana-compiler/"))
 
-    def test_update_json_fetches_pypi_and_pypistats_data(self):
-        """update_json stores PyPI and stats payloads."""
+    def test_update_json_fetches_pypi_and_pepy_data(self):
+        """update_json stores PyPI and download payloads."""
         pypi_payload = {"info": {"version": "1.2.3"}}
         pypi_simple_payload = {"project-status": {"status": "active"}}
-        stats_payload = {"recent_downloads": {"last_month": 10}}
+        stats_payload = {"2027-01-01": 10}
         pypi_data = PyPIData("banana-compiler")
 
         with patch.object(
@@ -120,7 +120,7 @@ class TestPyPIData(unittest.TestCase):  # pylint: disable=too-many-public-method
                 PyPIData, "request_pypi_simple", return_value=pypi_simple_payload
             ) as request_simple:
                 with patch.object(
-                    PyPIData, "request_pypistats", return_value=stats_payload
+                    PyPIData, "request_pepy", return_value=stats_payload
                 ) as request_stats:
                     pypi_data.update_json()
 
@@ -139,7 +139,7 @@ class TestPyPIData(unittest.TestCase):  # pylint: disable=too-many-public-method
             raise EcosystemError("boom")
 
         with patch("ecosystem.pypi.request_json", side_effect=raise_error):
-            with patch.object(PyPIData, "request_pypistats", return_value={}):
+            with patch.object(PyPIData, "request_pepy", return_value={}):
                 with self.assertLogs("ecosystem", level="ERROR"):
                     pypi_data.update_json()
 
@@ -718,71 +718,54 @@ class TestPyPIData(unittest.TestCase):  # pylint: disable=too-many-public-method
                                 force_update=True
                             )
 
-    def test_request_pypistats_combines_recent_and_overall_data(self):
-        """PyPIStats recent and overall responses are normalized."""
+    def test_request_pepy_sums_versions_per_day(self):
+        """pepy per-version daily counts become one count per day."""
         pypi_data = PyPIData("banana-compiler")
-        recent = {"type": "recent_downloads", "data": {"last_month": 42}}
-        overall = {
-            "type": "overall_downloads",
-            "data": [
-                {"category": "with_mirrors", "downloads": 10},
-                {"category": "with_mirrors", "downloads": 11},
-                {"category": "without_mirrors", "downloads": 7},
-                {"category": "without_mirrors", "downloads": 8},
-            ],
+        payload = {
+            "downloads": {
+                "2026-12-31": {"1.0.0": 2, "0.9.0": 1},
+                "2027-01-01": {"1.0.0": 5},
+            }
         }
 
-        with patch(
-            "ecosystem.pypi.request_json", side_effect=[recent, overall]
-        ) as request:
-            stats = pypi_data.request_pypistats()
+        with patch.dict(os.environ, {"PEPY_API_KEY": "secret"}):
+            with patch("ecosystem.pypi.request_json", return_value=payload) as request:
+                stats = pypi_data.request_pepy()
 
+        self.assertEqual({"2026-12-31": 3, "2027-01-01": 5}, stats)
         self.assertEqual(
-            {
-                "recent_downloads": {"last_month": 42},
-                "overall_downloads": {"with_mirrors": 21, "without_mirrors": 15},
-            },
-            stats,
+            "https://api.pepy.tech/service-api/v1/pro/projects/"
+            "banana-compiler/downloads?timeRange=ONE_YEAR",
+            request.call_args.args[0],
         )
-        self.assertEqual(
-            [
-                "https://pypistats.org/api/packages/banana-compiler/recent",
-                "https://pypistats.org/api/packages/banana-compiler/overall",
-            ],
-            [call.args[0] for call in request.call_args_list],
-        )
+        self.assertEqual("secret", request.call_args.kwargs["headers"]["X-Api-Key"])
 
-    def test_request_pypistats_returns_partial_data_for_missing_package(self):
-        """A PyPIStats 404 stops fetching and returns data collected so far."""
-        pypi_data = PyPIData("banana-compiler")
-        recent = {"type": "recent_downloads", "data": {"last_month": 42}}
+    def test_request_pepy_without_api_key_fetches_nothing(self):
+        """Without PEPY_API_KEY, nothing is requested and the stored numbers stay."""
+        pypi_data = PyPIData("banana-compiler", last_month_downloads=7)
+        environ = {k: v for k, v in os.environ.items() if k != "PEPY_API_KEY"}
 
-        def missing_package(*_args, **_kwargs):
-            if missing_package.calls == 0:
-                missing_package.calls += 1
-                return recent
-            raise EcosystemError("Bad response: Not Found (404)")
+        with patch.dict(os.environ, environ, clear=True):
+            with patch("ecosystem.pypi.request_json") as request:
+                with self.assertLogs("ecosystem", level="WARNING"):
+                    self.assertEqual({}, pypi_data.request_pepy())
 
-        missing_package.calls = 0
+        request.assert_not_called()
+        self.assertEqual(7, pypi_data.last_month_downloads)
 
-        with patch("ecosystem.pypi.request_json", side_effect=missing_package):
-            with self.assertLogs("ecosystem", level="ERROR"):
-                self.assertEqual(
-                    {"recent_downloads": {"last_month": 42}},
-                    pypi_data.request_pypistats(),
-                )
-
-    def test_request_pypistats_reraises_non_404_errors(self):
-        """Unexpected PyPIStats errors are re-raised."""
-        pypi_data = PyPIData("banana-compiler")
+    def test_request_pepy_keeps_stored_numbers_on_errors(self):
+        """A failed pepy fetch returns nothing, so the stored numbers stay."""
+        pypi_data = PyPIData("banana-compiler", last_180_days_downloads=9)
 
         def raise_error(*_args, **_kwargs):
-            raise EcosystemError("rate limited")
+            raise EcosystemError("Bad response: Unauthorized (401)")
 
-        with patch("ecosystem.pypi.request_json", side_effect=raise_error):
-            with self.assertLogs("ecosystem", level="ERROR"):
-                with self.assertRaises(EcosystemError):
-                    pypi_data.request_pypistats()
+        with patch.dict(os.environ, {"PEPY_API_KEY": "secret"}):
+            with patch("ecosystem.pypi.request_json", side_effect=raise_error):
+                with self.assertLogs("ecosystem", level="ERROR"):
+                    pypi_data.update_json()
+
+        self.assertEqual(9, pypi_data.last_180_days_downloads)
 
     def test_download_properties_fall_back_to_kwargs(self):
         """Download properties use kwargs until stats JSON has been fetched."""
@@ -793,19 +776,19 @@ class TestPyPIData(unittest.TestCase):  # pylint: disable=too-many-public-method
         self.assertEqual(1, pypi_data.last_month_downloads)
         self.assertEqual(2, pypi_data.last_180_days_downloads)
 
-    def test_download_properties_read_pypistats_json(self):
-        """Download properties read normalized PyPIStats JSON."""
+    def test_download_properties_count_back_from_newest_day(self):
+        """Windows end at the newest day pepy has, not today."""
         pypi_data = PyPIData("banana-compiler")
         stats_payload = {
-            "recent_downloads": {"last_month": 3},
-            "overall_downloads": {"without_mirrors": 4},
+            "2027-01-01": 1,  # newest day
+            "2026-12-03": 2,  # 29 days before, in the last month
+            "2026-12-02": 4,  # 30 days before, out of the last month
+            "2026-07-05": 8,  # 180 days before, out of the last 180 days
         }
 
         with patch("ecosystem.pypi.request_json", return_value={}):
-            with patch.object(
-                PyPIData, "request_pypistats", return_value=stats_payload
-            ):
+            with patch.object(PyPIData, "request_pepy", return_value=stats_payload):
                 pypi_data.update_json()
 
         self.assertEqual(3, pypi_data.last_month_downloads)
-        self.assertEqual(4, pypi_data.last_180_days_downloads)
+        self.assertEqual(7, pypi_data.last_180_days_downloads)
